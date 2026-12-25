@@ -1,0 +1,35 @@
+---
+import '../styles/site.css';
+import {url} from '../data/days';
+import Mark from '../components/owmo-mark.svg?raw';
+import Wordmark from '../components/owmo-wordmark.svg?raw';
+
+interface Props {
+    title: string;
+    description: string;
+}
+const {title, description} = Astro.props;
+const strip = (svg: string) => svg.replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, '');
+---
+
+<!doctype html>
+<html lang="en-CA">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="icon" href={url('favicon.svg')} />
+    </head>
+    <body>
+        <header class="site-header frame">
+            <a class="mark" href={url()} aria-label="Genuary 2027, front page" set:html={strip(Mark)} />
+            <slot name="nav" />
+        </header>
+        <main><slot /></main>
+        <footer class="site-footer frame">
+            <a class="wordmark" href="https://www.owmo.studio/" aria-label="OWMO Studio" set:html={strip(Wordmark)} />
+            <p>Works by Owen Moore</p>
+        </footer>
+    </body>
+</html>

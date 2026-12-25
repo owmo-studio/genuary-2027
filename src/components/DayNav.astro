@@ -1,0 +1,40 @@
+---
+import {days, openDays, type Day} from '../data/days';
+
+interface Props {
+    current?: Day;
+}
+const {current} = Astro.props;
+const index = openDays.findIndex(day => day.id === current?.id);
+const previous = current && openDays[index - 1];
+const next = current && openDays[index + 1];
+---
+
+<nav class="day-nav" aria-label="Days">
+    <div class="select">
+        <select aria-label="Choose a day" data-current={current?.href ?? ''}>
+            {!current && <option value="">Choose a day</option>}
+            {days.map(day => (
+                <option value={day.href} selected={day.id === current?.id} disabled={!day.isOpen}>{day.label}</option>
+            ))}
+        </select>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+    </div>
+    {current && (
+        <a class="step" href={previous?.href} aria-label="Previous day" aria-disabled={!previous}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4" /></svg>
+        </a>
+        <a class="step" href={next?.href} aria-label="Next day" aria-disabled={!next}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+        </a>
+    )}
+</nav>
+
+<script>
+    const select = document.querySelector<HTMLSelectElement>('.day-nav select')!;
+    select.addEventListener('change', () => {
+        if (select.value) location.href = select.value;
+    });
+    // Coming back with the browser's back button restores the old choice, so put it right.
+    addEventListener('pageshow', () => (select.value = select.dataset.current!));
+</script>

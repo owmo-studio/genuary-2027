@@ -1,0 +1,42 @@
+---
+import {getEntry, render} from 'astro:content';
+import Page from '../../../layouts/Page.astro';
+import DayNav from '../../../components/DayNav.astro';
+import {openDays} from '../../../data/days';
+
+export const getStaticPaths = () => openDays.map(day => ({params: {id: day.id}, props: {day}}));
+
+const {day} = Astro.props;
+const writeup = await getEntry('writeups', day.source);
+if (!writeup) throw new Error(`Day ${day.day} needs a writeup.md beside its sketch.ts`);
+const {Content} = await render(writeup);
+const tools = ['@owmo/engine', ...writeup.data.libraries];
+---
+
+<Page title={`${day.label} | Genuary 2027`} description={`Owen Moore's entry for Genuary 2027, day ${day.day}: ${day.prompt}.`}>
+    <DayNav slot="nav" current={day} />
+
+    <iframe class="stage" src={day.sketchHref} title={`Artwork for ${day.label}`} allow="fullscreen; autoplay; microphone; camera; midi; accelerometer; gyroscope"></iframe>
+
+    <section class="day-title frame">
+        <div>
+            <p class="label">Day {day.day}</p>
+            <h1>{day.prompt}</h1>
+            {day.detail && <p class="subtitle">{day.detail}</p>}
+        </div>
+        <a class="button" href={day.sketchHref}>view full window</a>
+    </section>
+
+    <article class="split frame">
+        <aside>
+            <h2>write-up</h2>
+            <dl class="facts">
+                <dt>Made with</dt>
+                <dd>{tools.map(tool => <code>{tool}</code>)}</dd>
+                <dt>Prompt by</dt>
+                <dd><a href={`https://genuary.art/themes#jan${day.day}`}>{day.credit}</a></dd>
+            </dl>
+        </aside>
+        <div class="prose"><Content /></div>
+    </article>
+</Page>

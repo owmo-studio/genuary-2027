@@ -1,0 +1,57 @@
+---
+import Page from '../layouts/Page.astro';
+import DayNav from '../components/DayNav.astro';
+import {days} from '../data/days';
+---
+
+<Page title="Genuary 2027 | Owen Moore" description="Owen Moore's entries for Genuary 2027: a month of algorithmic art, directed by hand and developed with Claude.">
+    <DayNav slot="nav" />
+
+    <section class="intro frame">
+        <h1>
+            <span class="label">Works by Owen Moore</span>
+            <strong>genuary 2027</strong>
+            <span class="subtitle">31 prompts, one creative challenge</span>
+        </h1>
+        <div class="intro-text">
+            <p>
+                <a href="https://genuary.art/">Genuary</a> is a month of making art with code, with a new prompt for every day of January. This is where my entries live.
+            </p>
+            <p>
+                This year I’m working with Claude, Anthropic’s AI. I interpret each prompt and direct the piece. Claude writes the code. I want to get better at directing it, see how far we can push things, and have some fun along the way.
+            </p>
+        </div>
+    </section>
+
+    <section class="split frame">
+        <h2>how it works</h2>
+        <dl class="rules">
+            <dt>about an hour each</dt>
+            <dd>These are sketches, more of a creative challenge for fun than finished works.</dd>
+            <dt>a system, where it fits</dt>
+            <dd>I’m aiming for an algorithmic art system each day. When a prompt pulls somewhere else, the piece needs something interesting of its own.</dd>
+            <dt>one engine</dt>
+            <dd>Every piece is built on <a href="https://github.com/owmo-studio/engine">@owmo/engine</a>, the rendering engine I develop for my own art. Any other creative library is welcome on top.</dd>
+            <dt>learn from the code</dt>
+            <dd>Once a sketch is done, Claude writes up how it works, with code samples. You’ll find it under each artwork.</dd>
+        </dl>
+    </section>
+
+    <section class="split frame">
+        <h2>the days</h2>
+        <ol class="days">
+            {days.map(day => {
+                const Row = day.isOpen ? 'a' : 'span';
+                return (
+                    <li>
+                        <Row class="row" href={day.isOpen ? day.href : undefined}>
+                            <span class="label">Day {day.day}</span>
+                            <span class="prompt">{day.prompt}</span>
+                        </Row>
+                    </li>
+                );
+            })}
+        </ol>
+        <p class="caption">Prompts from <a href="https://genuary.art/themes">genuary.art</a>.</p>
+    </section>
+</Page>

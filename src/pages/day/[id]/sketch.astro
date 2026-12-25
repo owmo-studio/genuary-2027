@@ -1,0 +1,43 @@
+---
+import {openDays} from '../../../data/days';
+
+export const getStaticPaths = () => openDays.map(day => ({params: {id: day.id}, props: {day}}));
+const {day} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-CA">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{day.label} | Genuary 2027</title>
+        <style>
+            html {
+                background: #102211;
+            }
+            .error {
+                margin: 24px;
+                color: #f5e5c8;
+                font: 16px/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            }
+        </style>
+    </head>
+    <body data-source={day.source}>
+        <script>
+            import {runSketch, type Sketch} from '../../../lib/sketch';
+
+            // Each day loads only its own code and libraries.
+            const sketches = import.meta.glob<Sketch>(['../../../days/*/sketch.ts', '../../../template/sketch.ts'], {import: 'default'});
+
+            try {
+                await runSketch(await sketches[`../../../${document.body.dataset.source}/sketch.ts`]());
+            } catch (error) {
+                console.error(error);
+                const message = document.createElement('p');
+                message.className = 'error';
+                message.textContent = 'This sketch couldn’t start in your browser.';
+                document.body.prepend(message);
+            }
+        </script>
+    </body>
+</html>
