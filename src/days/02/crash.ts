@@ -511,6 +511,9 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             },
         },
         date,
+        get isSettled() {
+            return step > CALM + SETTLED + 120;
+        },
         get isGlitching() {
             return step > CALM + ONSET;
         },

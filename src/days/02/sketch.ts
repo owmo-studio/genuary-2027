@@ -32,6 +32,10 @@ export default defineSketch({
 
         const frame = makeCanvas(W, H);
         const mouse = makeMouse(theme, random.fork('mouse'), crash.scar, crash.date);
+        let drawn = '';
+        /** Steps since the mouse last moved or clicked. */
+        let idle = 0;
+        let last = '';
         const view = {scale: 1, x: 0, y: 0};
 
         // Anyone who asks for less motion gets the finished crash as a still.
@@ -45,6 +49,7 @@ export default defineSketch({
                 command: {
                     execute(pointer) {
                         const {x, y} = toScreen(pointer!);
+                        idle = 0;
                         crash.poke(x, y);
                         mouse.click(x, y);
                     },
@@ -64,6 +69,9 @@ export default defineSketch({
                 crash.advance();
                 const pointer = inputs.pointer;
                 const at = pointer && toScreen(pointer);
+                const place = at ? `${at.x} ${at.y}` : '';
+                idle = place === last ? idle + 1 : 0;
+                last = place;
                 const isOnGlass = !!at && at.x > 0 && at.y > 0 && at.x < W && at.y < H;
                 // The drawn cursor only exists on the glass. The real one takes over on the case.
                 canvas.style.cursor = isOnGlass ? 'none' : '';
@@ -71,6 +79,12 @@ export default defineSketch({
                 mouse.advance(at, crash.isGlitching);
             },
             execute({resolution: {width, height}}) {
+                // On a fast display there can be frames where nothing has moved, so there's nothing to draw.
+                // Once the crash has settled and nobody is touching it, half the frames are enough.
+                const beat = crash.isSettled && idle > 90 ? crash.step >> 1 : crash.step;
+                const now = `${beat} ${width} ${height}`;
+                if (now === drawn) return;
+                drawn = now;
                 crash.draw(frame.ctx);
                 mouse.draw(frame.ctx);
                 crt.draw(frame.canvas, {
@@ -88,6 +102,10 @@ export default defineSketch({
             destroy: () => crt.destroy(),
         });
     },
-    // Extra steps let the crash keep its pace when frames are slow.
-    config: {maxFixedSteps: 12},
+    config: {
+        // Extra steps let the crash keep its pace when frames are slow.
+        maxFixedSteps: 12,
+        // Four canvas pixels for each of the desktop's is plenty. Very large, dense displays would only spend more on the same picture.
+        devicePixelRatio: Math.min(devicePixelRatio || 1, 4 / Math.min(innerWidth / CASE.w, innerHeight / CASE.h)),
+    },
 });
