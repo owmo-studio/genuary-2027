@@ -79,13 +79,12 @@ const HTML = `
             </div>
             <canvas class="section" id="section" role="img" aria-label="Three lenses seen from the end, with a line from each eye to the strip it sees"></canvas>
             <p class="note eyes"><span>Left eye: view <b id="left-eye"></b></span><span>Right eye: view <b id="right-eye"></b></span></p>
-            <div class="field">Strips per inch${ask('spacing', 'strips per inch')} <output id="spacing"></output></div>
-            <div class="field">Pitch test${ask('test', 'the pitch test')}</div>
+            <div class="field"><label for="tested">Strips per inch</label>${ask('spacing', 'strips per inch and the test page')}</div>
             <div class="row test">
+                <input id="tested" type="number" min="5" max="250" step="0.01" inputmode="decimal" aria-describedby="tested-note">
                 <button type="button" id="test">Save test page</button>
-                <input id="tested" type="number" min="5" max="250" step="any" inputmode="decimal" placeholder="Result" aria-label="Number of the matching band">
             </div>
-            <p class="problem" id="tested-note" role="status"></p>
+            <p class="note" id="tested-note" role="status"></p>
         </section>
         <section>
             <h2>Print</h2>
@@ -114,11 +113,11 @@ const HTML = `
 <p class="caption" id="caption" role="status" hidden></p>
 ${tip('images', '<p>Pick them all at once, or drop them on the page. They go in filename order, from the leftmost view to the rightmost.</p>')}
 ${tip('sheet', '<p id="sheet-note"></p>')}
-${tip('spacing', '<p id="spacing-note"></p>')}
-${tip('test', `<ol>
+${tip('spacing', `<p id="spacing-note"></p>
+<ol>
     <li>Save the test page and print it at actual size.</li>
     <li><span id="test-look"></span><div class="bands"><span><i></i>Match: all black or all white</span><span><i></i>No match: some of each</span></div></li>
-    <li>Type the number printed beside the band that matches. It’s used for this sheet until you clear it.</li>
+    <li>Type the number printed beside the band that matches.</li>
 </ol>`)}
 ${tip('lenses', '<p id="lens-note"></p>')}
 ${tip('distance', `
@@ -205,7 +204,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('custom').hidden = saved.sheet !== 'custom';
         put('lpi', saved.custom.lpi);
         put('angle', saved.custom.angle);
-        $('sheet-note').textContent = current.group ? `${current.lpi} lenses per inch, ${current.angle}° viewing angle, ${(current.thickness * 25.4).toFixed(2)} mm thick. Made for ${current.goodFor}.` : 'Enter the lenses per inch and viewing angle from the sheet’s label or its seller.';
+        $('sheet-note').textContent = current.group ? `${current.lpi} lenses per inch, ${current.angle}° viewing angle, ${(current.thickness * 25.4).toFixed(2)} mm thick. Made for ${current.goodFor}. Turn the real print past that angle and the picture jumps back to the first view.` : 'Enter the lenses per inch and viewing angle from the sheet’s label or its seller.';
         $('size').value = isCustomSize ? 'custom' : (sizeId() ?? 'custom');
         $('custom-size').hidden = !isCustomSize;
         const unit = saved.unit === 'mm' ? 25.4 : 1;
@@ -236,16 +235,19 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('marks').checked = now.marks;
         $('mirror').checked = now.mirror;
         const own = saved.tested[saved.sheet];
-        $('spacing').textContent = `${strips.toFixed(2)}, ${own ? 'from your test' : now.tested ? 'measured by the seller' : 'estimate'}`;
-        $('spacing-note').textContent = own
-            ? `Your sheet is sold as ${now.lpi} lenses per inch, and this is the number that matched it.`
-            : now.tested
-              ? `The sheet is sold as ${now.lpi} lenses per inch, and the seller found that this number matches it. Your printer may differ slightly.`
-              : `One set of strips goes under each of the ${now.lpi} lenses in an inch. The strips are spaced slightly wider than the lenses to line up from ${far(now.distance)} away, so slightly fewer fit. Real sheets are rarely exactly ${now.lpi}, so test yours before a print that matters.`;
+        $('spacing-note').textContent = `One set of strips goes under each lens. ${
+            own || now.tested ? `This sheet is sold as ${now.lpi} lenses per inch, and ${own ? 'your test' : 'the seller'} found the number that matches it.` : `With ${now.lpi} lenses per inch, the strips sit slightly wider than the lenses to line up from ${far(now.distance)} away, so slightly fewer fit.`
+        } Real sheets and printers vary, so test yours:`;
         $('test-look').textContent = `Lay the sheet on it, ridges up and running up and down. Close one eye, look from ${far(now.distance)} away and tilt it slowly. One band should turn black, then white, all at once.`;
-        put('tested', own ?? '');
+        put('tested', strips.toFixed(2));
         const typed = Number($('tested').value);
-        $('tested-note').textContent = typed && typed !== own ? `That isn’t close enough to ${now.lpi} to be from this sheet’s test.` : '';
+        const isWrong = root.activeElement === $('tested') && !!typed && (typed < now.lpi * 0.9 || typed > now.lpi * 1.1);
+        $('tested-note').classList.toggle('problem', isWrong);
+        $('tested-note').textContent = isWrong
+            ? `That’s too far from ${now.lpi} to fit this sheet.`
+            : own
+              ? 'From your test. Clear it to go back.'
+              : `${now.tested ? 'Measured by the seller' : 'An estimate'}. Change it to the matching number on your test page.`;
 
         const {summary, problem: order} = describe(views);
         $('summary').textContent = loading ? 'Opening the images…' : summary;

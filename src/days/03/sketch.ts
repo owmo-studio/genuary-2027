@@ -46,15 +46,19 @@ export default defineSketch({
                 const across = Math.sin(time * 0.9) * setup.angle * 0.36 * RADIANS;
                 const along = Math.sin(time * 0.53) * 4 * RADIANS;
                 const [yaw, pitch] = setup.lenses === 'vertical' ? [across, along] : [along, across];
+                // Past its viewing angle, a lens shows its neighbour's strips and the picture jumps. Stop just short of that.
+                const edge = Math.atan(0.8 * Math.tan((setup.angle * RADIANS) / 2));
+                const [mostYaw, mostPitch] = setup.lenses === 'vertical' ? [edge, 0.75] : [0.75, edge];
+                const within = (value: number, most: number) => Math.max(-most, Math.min(most, value));
                 if (isHeld) {
                     // Pick up from wherever the sway had taken it.
                     turn.yaw += yaw * sway;
                     turn.pitch += pitch * sway;
                     sway = 0;
                     idle = 0;
-                    const speed = 0.0052 / dpr / (1 + zoom * 2);
-                    turn.yaw = Math.max(-0.75, Math.min(0.75, turn.yaw + pointer.deltaX * speed));
-                    turn.pitch = Math.max(-0.75, Math.min(0.75, turn.pitch + pointer.deltaY * speed));
+                    const speed = 0.0032 / dpr / (1 + zoom * 2);
+                    turn.yaw = within(turn.yaw + pointer.deltaX * speed, mostYaw);
+                    turn.pitch = within(turn.pitch + pointer.deltaY * speed, mostPitch);
                 } else if (!still) {
                     idle += seconds;
                     if (idle > 2.5) {
@@ -75,8 +79,8 @@ export default defineSketch({
                 cover += ((look === 'print' ? 0 : 1) - cover) * quick;
                 if (Math.abs(cover - Math.round(cover)) < 0.002) cover = Math.round(cover);
                 if (Math.abs(zoom - Math.round(zoom)) < 0.002) zoom = Math.round(zoom);
-                view.yaw = (turn.yaw + yaw * sway) * (1 - steady);
-                view.pitch = (turn.pitch + pitch * sway) * (1 - steady);
+                view.yaw = within(turn.yaw + yaw * sway, mostYaw) * (1 - steady);
+                view.pitch = within(turn.pitch + pitch * sway, mostPitch) * (1 - steady);
             },
             execute({resolution: {width, height, devicePixelRatio: dpr}}) {
                 const setup = panel.setup();
