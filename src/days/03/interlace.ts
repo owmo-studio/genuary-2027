@@ -1,4 +1,4 @@
-import {BLEED, MARGIN, pixels, place, printPitch, slide, stripsIn, testPitches, type Setup} from './optics';
+import {BLEED, MARGIN, page, pixels, place, printPitch, slide, stripsIn, testPitches, type Setup} from './optics';
 import {writePng} from './png';
 
 /** One view, reduced to what the lenses can show: one column for each lens, and as much detail along the lens as the picture has. */
@@ -7,7 +7,7 @@ interface Strip {
     along: number;
 }
 
-export type Job = {kind: 'print'; setup: Setup; sizes: string; views: Blob[]} | {kind: 'test'; setup: Setup};
+export type Job = {kind: 'print'; setup: Setup; sizes: string; views: Blob[]} | {kind: 'test'; setup: Setup; sizes: string};
 export type Reply = {done: number} | {file: Blob; width: number; height: number} | {error: string};
 
 /** The print seen as lenses side by side: `across` them, then `along` them. */
@@ -66,6 +66,44 @@ async function reduce(blob: Blob, view: number, views: number, setup: Setup): Pr
     return {data, along: total};
 }
 
+type Fill = (row: Uint8Array, y: number) => void;
+
+/** One line of black text on white, as big as fits. */
+function write(text: string, width: number, height: number) {
+    const canvas = new OffscreenCanvas(Math.max(1, width), Math.max(1, height));
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const font = (px: number) => (ctx.font = `${px}px Arial, Helvetica, sans-serif`);
+    font(height * 0.42);
+    font(height * 0.42 * Math.min(1, canvas.width / ctx.measureText(text).width));
+    ctx.fillText(text, canvas.width / 2, canvas.height * 0.55);
+    return {width: canvas.width, height: canvas.height, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data};
+}
+
+/** Puts the picture on the paper, with a line below it that says what size to print at. The picture itself is never scaled. */
+async function writePage(setup: Setup, sizes: string, width: number, height: number, fill: Fill, progress: (done: number) => void) {
+    const {dpi} = setup;
+    const sheet = page(width, height, setup);
+    if (!sheet.fits) throw new Error('the picture is bigger than the paper');
+    const line = Math.round(MARGIN * dpi);
+    // With cut marks on, the line is already in their margin.
+    const isWritten = !setup.marks && sheet.top >= line * 2;
+    const text = isWritten ? write(sizes, width, line) : undefined;
+    const below = sheet.top + height + Math.round(line / 2);
+    const place: Fill = (row, y) => {
+        if (sheet.width !== width) row.fill(255);
+        if (y >= sheet.top && y < sheet.top + height) return fill(row.subarray(sheet.left * 3, (sheet.left + width) * 3), y - sheet.top);
+        row.fill(255);
+        if (!text || y < below || y >= below + text.height) return;
+        for (let x = 0; x < text.width; x++) row.fill(text.data[((y - below) * text.width + x) * 4], (sheet.left + x) * 3, (sheet.left + x) * 3 + 3);
+    };
+    return {file: await writePng(sheet.width, sheet.height, dpi, place, progress), width: sheet.width, height: sheet.height};
+}
+
 /** Weaves the views together at the printer's own resolution. */
 export async function interlace(setup: Setup, sizes: string, sources: Blob[], progress: (done: number) => void) {
     const strips: Strip[] = [];
@@ -89,18 +127,7 @@ export async function interlace(setup: Setup, sizes: string, sources: Blob[], pr
     const isMark = (at: number, size: number) => Math.abs(at - trim) < hair / 2 || Math.abs(at - (size - trim)) < hair / 2;
 
     // The sizes go in the bottom margin, between the cut marks, so the picture stays clear.
-    const text = new OffscreenCanvas(Math.max(1, width - trim * 2 - margin), Math.max(1, margin));
-    const words = text.getContext('2d')!;
-    words.fillStyle = '#fff';
-    words.fillRect(0, 0, text.width, text.height);
-    words.fillStyle = '#000';
-    words.textAlign = 'center';
-    words.textBaseline = 'middle';
-    const font = (px: number) => (words.font = `${px}px Arial, Helvetica, sans-serif`);
-    font(margin * 0.42);
-    font(margin * 0.42 * Math.min(1, text.width / words.measureText(sizes).width));
-    words.fillText(sizes, text.width / 2, text.height * 0.55);
-    const written = words.getImageData(0, 0, text.width, text.height).data;
+    const text = write(sizes, width - trim * 2 - margin, margin);
     const textX = Math.round((width - text.width) / 2);
 
     const fill = (row: Uint8Array, y: number) => {
@@ -113,7 +140,7 @@ export async function interlace(setup: Setup, sizes: string, sources: Blob[], pr
                 const isText = y >= height - margin && x >= textX && x < textX + text.width;
                 // Read from the file's own left, so the words stay readable when the picture is mirrored.
                 const across = setup.mirror ? text.width - 1 - (x - textX) : x - textX;
-                row[o] = row[o + 1] = row[o + 2] = isInk ? 0 : isText ? written[((y - height + margin) * text.width + across) * 4] : 255;
+                row[o] = row[o + 1] = row[o + 2] = isInk ? 0 : isText ? text.data[((y - height + margin) * text.width + across) * 4] : 255;
                 continue;
             }
             const [a, b] = isVertical ? [x, y] : [y, x];
@@ -135,15 +162,14 @@ export async function interlace(setup: Setup, sizes: string, sources: Blob[], pr
             row[o + 2] = blue;
         }
     };
-    const file = await writePng(width, height, dpi, fill, done => progress(0.4 + done * 0.6));
-    return {file, width, height};
+    return writePage(setup, sizes, width, height, fill, done => progress(0.4 + done * 0.6));
 }
 
 /**
  * Bands of black and white strips, each at a slightly different pitch. Under the sheet, the right one turns
  * black or white all at once, and the others show bars. The lenses always run up and down it.
  */
-export async function pitchTest(setup: Setup, progress: (done: number) => void) {
+export async function pitchTest(setup: Setup, sizes: string, progress: (done: number) => void) {
     const {across, along} = layout({...setup, marks: false});
     const {dpi} = setup;
     const [width, height] = [Math.round(across * dpi), Math.round(along * dpi)];
@@ -177,5 +203,5 @@ export async function pitchTest(setup: Setup, progress: (done: number) => void) 
             row[o] = row[o + 1] = row[o + 2] = x < text.width ? words[(y * text.width + x) * 4] : isGap ? 255 : rows[i][x];
         }
     };
-    return {file: await writePng(width, height, dpi, fill, progress), width, height};
+    return writePage(setup, sizes, width, height, fill, progress);
 }

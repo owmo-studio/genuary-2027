@@ -5,7 +5,7 @@ addEventListener('message', async ({data: job}: MessageEvent<Job>) => {
     const reply = (message: Reply) => postMessage(message);
     const progress = (done: number) => reply({done});
     try {
-        reply(job.kind === 'print' ? await interlace(job.setup, job.sizes, job.views, progress) : await pitchTest(job.setup, progress));
+        reply(job.kind === 'print' ? await interlace(job.setup, job.sizes, job.views, progress) : await pitchTest(job.setup, job.sizes, progress));
     } catch (error) {
         reply({error: error instanceof Error ? error.message : String(error)});
     }

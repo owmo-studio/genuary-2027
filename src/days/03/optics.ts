@@ -17,6 +17,8 @@ export interface Setup {
     mirror: boolean;
     /** Adds picture beyond the edge, and marks to cut along. */
     marks: boolean;
+    /** The paper it's printed on, short side first. Without one, the file is just the picture. */
+    paper?: [number, number];
 }
 
 export const BLEED = 0.125;
@@ -45,6 +47,19 @@ export function viewAt(setup: Setup, views: number, offset: number) {
 export function pixels({width, height, dpi, marks}: Setup) {
     const extra = marks ? BLEED + MARGIN : 0;
     return {width: Math.round((width + extra * 2) * dpi), height: Math.round((height + extra * 2) * dpi)};
+}
+
+/**
+ * The whole file: the picture at its true size, in the middle of the paper. The paper turns to match the picture,
+ * or the other way if that's the only way it fits. `fits` is false when neither does.
+ */
+export function page(width: number, height: number, {paper, dpi}: Pick<Setup, 'paper' | 'dpi'>) {
+    if (!paper) return {width, height, left: 0, top: 0, fits: true};
+    const [short, long] = paper.map(side => Math.round(side * dpi));
+    const ways = width >= height ? [[long, short], [short, long]] : [[short, long], [long, short]];
+    const way = ways.find(([w, h]) => w >= width && h >= height);
+    const [w, h] = way ?? ways[0];
+    return {width: w, height: h, left: Math.floor((w - width) / 2), top: Math.floor((h - height) / 2), fits: !!way};
 }
 
 export interface Part {

@@ -48,5 +48,20 @@ export const SIZES: {id: string; name: string; size: [number, number]}[] = [
     {id: 'a3', name: 'A3, 297 × 420 mm', size: [297 / 25.4, 420 / 25.4]},
 ];
 
+/** Paper a printer takes, in inches, short side first. */
+export const PAPERS: {id: string; name: string; size: [number, number]}[] = [
+    {id: '4x6', name: '4 × 6 in', size: [4, 6]},
+    {id: '5x7', name: '5 × 7 in', size: [5, 7]},
+    {id: '8x10', name: '8 × 10 in', size: [8, 10]},
+    {id: 'letter', name: 'Letter, 8.5 × 11 in', size: [8.5, 11]},
+    {id: 'legal', name: 'Legal, 8.5 × 14 in', size: [8.5, 14]},
+    {id: '11x14', name: '11 × 14 in', size: [11, 14]},
+    {id: 'tabloid', name: 'Tabloid, 11 × 17 in', size: [11, 17]},
+    {id: '13x19', name: '13 × 19 in', size: [13, 19]},
+    {id: 'a5', name: 'A5, 148 × 210 mm', size: [148 / 25.4, 210 / 25.4]},
+    {id: 'a4', name: 'A4, 210 × 297 mm', size: [210 / 25.4, 297 / 25.4]},
+    {id: 'a3', name: 'A3, 297 × 420 mm', size: [297 / 25.4, 420 / 25.4]},
+];
+
 /** Dots per inch. Matching the printer's own setting keeps it from rescaling the strips. */
 export const RESOLUTIONS = [300, 360, 600, 720, 1200, 1440];

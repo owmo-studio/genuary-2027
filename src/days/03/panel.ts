@@ -1,7 +1,7 @@
-import {BLEED, MARGIN, depth, dotsPerLens, pixels, printPitch, viewAt, type Setup} from './optics';
+import {BLEED, MARGIN, depth, dotsPerLens, page, pixels, printPitch, viewAt, type Setup} from './optics';
 import type {Job, Reply} from './interlace';
 import css from './panel.css?inline';
-import {RESOLUTIONS, SHEETS, SIZES, type Sheet} from './sheets';
+import {PAPERS, RESOLUTIONS, SHEETS, SIZES, type Sheet} from './sheets';
 import {describe, readViews, type View} from './views';
 
 export type Look = 'finished' | 'close' | 'print';
@@ -19,6 +19,8 @@ interface Saved {
     /** Pitches found by testing, by sheet. */
     tested: Record<string, number>;
     unit: 'in' | 'mm';
+    /** One of the papers, or empty to export just the picture. */
+    paper: string;
     setup: Pick<Setup, 'distance' | 'width' | 'height' | 'dpi' | 'lenses' | 'mirror' | 'marks'>;
 }
 
@@ -29,6 +31,7 @@ const defaults: Saved = {
     custom: {lpi: 60, angle: 54, thickness: 0.022},
     tested: {},
     unit: 'in',
+    paper: '',
     setup: {distance: mine.distance, width: 6, height: 4, dpi: 720, lenses: 'vertical', mirror: false, marks: false},
 };
 
@@ -102,6 +105,7 @@ const HTML = `
         <section>
             <h2>Print</h2>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
+            <div class="field"><label for="paper">Paper</label>${ask('paper', 'the paper size')}<select id="paper"><option value="">None, just the picture</option>${options(PAPERS.map(({id, name}) => ({value: id, name})))}</select></div>
             <div class="checks"><label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>${ask('marks', 'bleed and cut marks')}</div>
             <label class="check"><input id="mirror" type="checkbox"><span>Mirror it, to print straight on the back of the sheet</span></label>
         </section>
@@ -138,6 +142,7 @@ ${tip('shift', `
                 </svg>
                 <p>For 3D pictures only. This picks which part of the scene sits right on the print, where it’s sharpest. Anything nearer floats in front, and anything further sits behind. Slide it until the part that matters most stops looking doubled in the preview.</p>
 `)}
+${tip('paper', '<p>Optional. Pick the paper in your printer and the image becomes a full page of that size, with your picture in the middle at its true size.</p><p>Print it at 100%, with scaling off. If your picture reaches the edge of the paper, check the borderless setting too. Borderless printing often enlarges the image, which puts the strips out of line with the lenses.</p>')}
 ${tip('marks', '<p id="marks-note"></p>')}
 <div class="drop" id="drop" hidden>Drop the images</div>`;
 
@@ -185,16 +190,22 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
     const canShift = () => saved.setup.lenses === 'vertical' && views.length > 2 && sampleId !== 'motion';
     function setup(): Setup {
         const {lpi, angle, thickness, id, tested} = sheet();
-        return {...saved.setup, lpi, angle, thickness, tested: saved.tested[id] ?? tested ?? 0, shift: canShift() ? shift : 0};
+        const paper = PAPERS.find(({id}) => id === saved.paper)?.size;
+        return {...saved.setup, paper, lpi, angle, thickness, tested: saved.tested[id] ?? tested ?? 0, shift: canShift() ? shift : 0};
     }
 
     /** Sizes people have to type into a print dialog, so they're never rounded further than a printer can place a dot. */
     const measure = (inches: number) => (saved.unit === 'mm' ? +(inches * 25.4).toFixed(1) : +inches.toFixed(3));
     const by = (width: number, height: number, cross = ' × ', gap = ' ') => `${measure(width)}${cross}${measure(height)}${gap}${saved.unit}`;
-    const fileSize = (now: Setup) => {
+    const pageOf = (now: Setup) => {
         const {width, height} = pixels(now);
+        return page(width, height, now);
+    };
+    const fileSize = (now: Setup) => {
+        const {width, height} = pageOf(now);
         return [width / now.dpi, height / now.dpi] as const;
     };
+    const paperName = () => PAPERS.find(({id}) => id === saved.paper)?.name.split(',')[0];
     const far = (inches: number) => {
         if (saved.unit === 'mm') return inches < 39 ? `${Math.round(inches * 2.54)} cm` : `${(inches * 0.0254).toFixed(1)} m`;
         return inches < 36 ? `${inches} in` : `${+(inches / 12).toFixed(1)} ft`;
@@ -225,6 +236,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         for (const radio of radios('look')) radio.checked = radio.value === look;
         $('lens-note').textContent = now.lenses === 'vertical' ? 'It changes as you turn it left and right. 3D needs this direction.' : 'It changes as you tip it up and down. Good for flips, but it can’t give depth.';
         $('dpi').value = String(now.dpi);
+        $('paper').value = saved.paper;
         put('distance', toSlider(now.distance));
         const eye = `${toSlider(now.distance)}%`;
         $('viewer').setAttribute('x', eye);
@@ -242,7 +254,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
             ? 'The first and last views, overlaid. What looks single is on the focal plane, right on the print. What looks double floats in front or sits behind.'
             : `Seen from ${far(now.distance)}. The preview always looks from the distance you set, so the picture stays the same.`;
         $('marks').checked = now.marks;
-        const whole = by(...fileSize({...now, marks: true}));
+        const whole = by(...fileSize({...now, marks: true, paper: undefined}));
         $('marks-note').textContent = `The marks sit outside the size you chose, so nothing is lost from it. Both sizes are printed in the margin. Each side gains ${measure(BLEED)} ${saved.unit} of extra picture and ${measure(MARGIN)} ${saved.unit} of white for the marks. Use paper bigger than ${whole}, with scaling off. If your sheet is already cut to size, leave this off or trim the print before you stick it down.`;
         $('mirror').checked = now.mirror;
         const own = saved.tested[saved.sheet];
@@ -269,15 +281,21 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         root.querySelector<HTMLButtonElement>('[data-do=next]')!.disabled = selected >= views.length - 1;
 
         const dots = dotsPerLens(now);
-        const {width, height} = pixels(now);
+        const {width, height, fits: fitsPaper} = pageOf(now);
         const isTight = views.length > dots;
-        const size = `Exactly <strong>${by(...fileSize(now))}</strong>${now.marks ? `, cuts to <strong>${by(now.width, now.height)}</strong>` : ''}`;
-        const detail = isTight
+        const isPlaced = now.paper && fitsPaper && by(...fileSize(now)) !== by(now.width, now.height);
+        const alone = fileSize({...now, paper: undefined});
+        const picture = `<strong>${by(now.width, now.height)}</strong>`;
+        const size = `Exactly <strong>${by(...(fitsPaper ? fileSize(now) : alone))}</strong>${now.marks ? `, cuts to ${picture}` : isPlaced ? `, picture ${picture}` : ''}`;
+        const detail = !fitsPaper
+            ? `<span class="problem">${by(...alone)}${now.marks ? ' with its cut marks' : ''} is too big for ${paperName()} paper. Pick a bigger paper${now.marks ? ' or turn the marks off' : ''}.</span>`
+            : isTight
             ? `<span class="problem">Only ${dots.toFixed(1)} printed dots fit under each lens, so ${views.length} views will blend. Use up to ${Math.max(2, Math.floor(dots))}, or a finer printer setting.</span>`
             : `${width} × ${height} pixels, ${dots.toFixed(1)} dots per lens${now.mirror ? ', mirrored' : ''}`;
         $('fits').innerHTML = `${size}<br>${detail}`;
         if (!isBusy) {
-            $<HTMLButtonElement>('export').disabled = views.length < 2;
+            $<HTMLButtonElement>('export').disabled = views.length < 2 || !fitsPaper;
+            $<HTMLButtonElement>('test').disabled = !pageOf({...now, marks: false}).fits;
             $('export').querySelector('span')!.textContent = 'Export for printing';
         }
         try {
@@ -533,6 +551,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         } else if (name === 'lenses') saved.setup.lenses = value as Setup['lenses'];
         else if (name === 'look') look = value as Look;
         else if (id === 'dpi') saved.setup.dpi = Number(value);
+        else if (id === 'paper') saved.paper = value;
         else if (id === 'distance') saved.setup.distance = fromSlider(Number(value));
         else if (id === 'shift') shift = -Number(value) / 100;
         else if (id === 'marks' || id === 'mirror') saved.setup[id] = checked;
@@ -571,7 +590,6 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         const finish = (message = '') => {
             isBusy = false;
             bar.style.width = '0';
-            $<HTMLButtonElement>('test').disabled = false;
             problem = message;
             update();
         };
@@ -591,15 +609,19 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         worker.postMessage(job);
     }
     /** The file's name starts with the size to print it at. */
-    const label = (now: Setup) => `${by(...fileSize(now), 'x', '')}${now.marks ? `_cuts-to-${by(now.width, now.height, 'x', '')}` : ''}_${now.dpi}dpi`;
+    const label = (now: Setup) => `${by(...fileSize(now), 'x', '')}${now.marks ? `_cuts-to-${by(now.width, now.height, 'x', '')}` : now.paper ? `_picture-${by(now.width, now.height, 'x', '')}` : ''}_${now.dpi}dpi`;
+    /** What the file says about itself, where there's white space to say it. */
+    const sizes = (now: Setup) => `Print this image at exactly ${by(...fileSize(now))}. ${now.marks ? 'Cuts to' : 'The picture is'} ${by(now.width, now.height)}.`;
     $('export').addEventListener('click', () => {
         const now = setup();
-        const sizes = `Print this image at exactly ${by(...fileSize(now))}. Cuts to ${by(now.width, now.height)}.`;
-        run({kind: 'print', setup: now, sizes, views: views.map(({blob}) => blob)}, `lenticular_${label(now)}_${now.lpi}lpi_${views.length}views.png`);
+        run({kind: 'print', setup: now, sizes: sizes(now), views: views.map(({blob}) => blob)}, `lenticular_${label(now)}_${now.lpi}lpi_${views.length}views.png`);
     });
     $('test').addEventListener('click', () => {
-        const now = {...setup(), marks: false};
-        run({kind: 'test', setup: now}, `pitch-test_${label(now)}_${now.lpi}lpi.png`);
+        const own = setup();
+        // The test's lenses always run up and down, so a sheet used sideways is turned.
+        const turned = own.lenses === 'horizontal' ? {width: own.height, height: own.width, lenses: 'vertical' as const} : {};
+        const now: Setup = {...own, ...turned, marks: false};
+        run({kind: 'test', setup: now, sizes: sizes(now)}, `pitch-test_${label(now)}_${now.lpi}lpi.png`);
     });
 
     /** The sheet from the end: a line from each eye, through a lens, to the strip it lands on. */
