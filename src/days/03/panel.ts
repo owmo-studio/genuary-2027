@@ -99,7 +99,7 @@ const HTML = `
             <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
             <div class="field"><label for="distance">Viewing distance</label>${ask('distance', 'viewing distance')} <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></div>
-            <div class="field" id="shift-field"><label for="shift">3D position</label>${ask('shift', '3D position')} <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></div>
+            <div class="field" id="shift-field"><label for="shift">Focal plane</label>${ask('shift', 'the focal plane')} <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></div>
             <label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>
             <label class="check"><input id="mirror" type="checkbox"><span>Mirror it, to print straight on the back of the sheet</span></label>
         </section>
@@ -130,11 +130,11 @@ ${tip('distance', `
 `)}
 ${tip('shift', `
                 <svg class="aid" aria-hidden="true">
-                    <svg id="scene" y="28"><rect class="scene" x="-42" y="-17" width="84" height="34" rx="4"/><text x="-36" y="4">Scene</text></svg>
-                    <rect class="print" x="50%" y="6" width="4" height="44" transform="translate(-2)"/><text x="50%" y="58" dx="6">Print</text>
+                    <svg x="50%" y="28"><rect class="scene" x="-42" y="-17" width="84" height="34" rx="4"/><text x="-36" y="4">Scene</text></svg>
+                    <svg id="plane"><rect class="print" x="-2" y="6" width="4" height="44"/><text x="6" y="58">Focal plane</text></svg>
                     <svg x="100%" y="28"><path d="M-11 0Q0 -11 11 0Q0 11 -11 0Z" fill="#fff" stroke="#262626" stroke-width="1.5"/><circle r="3.5" fill="#262626"/></svg>
                 </svg>
-                <p>For 3D pictures only. Slide it until the part that matters most stops looking doubled in the preview. That part will sit on the print, where it’s sharpest.</p>
+                <p>For 3D pictures only. This picks which part of the scene sits right on the print, where it’s sharpest. Anything nearer floats in front, and anything further sits behind. Slide it until the part that matters most stops looking doubled in the preview.</p>
 `)}
 <div class="drop" id="drop" hidden>Drop the images</div>`;
 
@@ -225,12 +225,13 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
             ? 'This sheet already has a measured pitch, so the distance only changes the preview and the pitch test, not your print.'
             : `Set this to how far away the print will be seen from, so its middle and edges line up. Try ${far(14)} for the hand, ${far(24)} for a desk and ${far(72)} for a wall.`;
         $('distance-out').textContent = far(now.distance);
-        put('shift', shift * 100);
-        $('shift-out').textContent = shift ? `${+Math.abs(shift * 100).toFixed(2)}% ${shift > 0 ? 'closer' : 'further back'}` : 'As made';
-        $('scene').setAttribute('x', `${50 + shift * 250}%`);
+        // Bringing the focal plane closer means pushing the scene back through the print.
+        put('shift', -shift * 100);
+        $('shift-out').textContent = shift ? `${+Math.abs(shift * 100).toFixed(2)}% ${shift < 0 ? 'closer' : 'further back'}` : 'As made';
+        $('plane').setAttribute('x', `${50 - shift * 160}%`);
         $('shift-field').hidden = !canShift();
         $('caption').textContent = slider === 'shift'
-            ? 'The first and last views, overlaid. What looks single sits on the print. What looks double floats in front or sits behind.'
+            ? 'The first and last views, overlaid. What looks single is on the focal plane, right on the print. What looks double floats in front or sits behind.'
             : `Seen from ${far(now.distance)}. The preview always looks from the distance you set, so the picture stays the same.`;
         $('marks').checked = now.marks;
         $('mirror').checked = now.mirror;
@@ -531,7 +532,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         } else if (name === 'look') look = value as Look;
         else if (id === 'dpi') saved.setup.dpi = Number(value);
         else if (id === 'distance') saved.setup.distance = fromSlider(Number(value));
-        else if (id === 'shift') shift = Number(value) / 100;
+        else if (id === 'shift') shift = -Number(value) / 100;
         else if (id === 'marks' || id === 'mirror') saved.setup[id] = checked;
         else if (id === 'tested') {
             const {lpi} = sheet();
