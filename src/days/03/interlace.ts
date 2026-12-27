@@ -25,7 +25,7 @@ async function reduce(blob: Blob, view: number, views: number, setup: Setup): Pr
     const {isVertical, bleed, across, along, pitch, half, lenses} = layout(setup);
     const image = await createImageBitmap(blob);
     // Draw the picture as it sits on the print, at close to its own resolution.
-    const own = (setup.fit === 'fill' ? Math.min : Math.max)(image.width / setup.width, image.height / setup.height);
+    const own = Math.min(image.width / setup.width, image.height / setup.height);
     const detail = Math.min(own, setup.dpi, 4096 / Math.max(setup.width, setup.height));
     const [w, h] = [Math.max(1, Math.round(setup.width * detail)), Math.max(1, Math.round(setup.height * detail))];
     const canvas = new OffscreenCanvas(w, h);
@@ -33,7 +33,7 @@ async function reduce(blob: Blob, view: number, views: number, setup: Setup): Pr
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, ...place(image.width, image.height, w, h, setup.fit));
+    ctx.drawImage(image, ...place(image.width, image.height, w, h));
     image.close();
     const source = ctx.getImageData(0, 0, w, h).data;
 

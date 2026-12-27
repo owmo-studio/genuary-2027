@@ -11,7 +11,6 @@ export interface Setup {
     dpi: number;
     /** Lenses running up and down change the picture from side to side, and are the only ones that give depth. */
     lenses: 'vertical' | 'horizontal';
-    fit: 'fill' | 'fit';
     /** Slides the views apart, as a share of the picture's width from the first view to the last. It moves the whole scene towards or away from you. */
     shift: number;
     /** Printing straight on the sheet's flat back needs a mirrored file. */
@@ -79,9 +78,9 @@ export function stripsIn(at: number, size: number, pitch: number, views: number)
 export const slide = (u: number, view: number, views: number, shift: number) =>
     views < 2 ? u : 0.5 + (u - 0.5) * (1 - Math.abs(shift)) + shift * (view / (views - 1) - 0.5);
 
-/** Where to draw a picture so it fills the print, or fits inside it. */
-export function place(w: number, h: number, width: number, height: number, fit: Setup['fit']) {
-    const scale = (fit === 'fill' ? Math.max : Math.min)(width / w, height / h);
+/** Where to draw a picture so it fills the print. What doesn't fit is cropped evenly. */
+export function place(w: number, h: number, width: number, height: number) {
+    const scale = Math.max(width / w, height / h);
     return [(width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale] as const;
 }
 

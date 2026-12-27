@@ -19,7 +19,7 @@ interface Saved {
     /** Pitches found by testing, by sheet. */
     tested: Record<string, number>;
     unit: 'in' | 'mm';
-    setup: Pick<Setup, 'distance' | 'width' | 'height' | 'dpi' | 'lenses' | 'fit' | 'mirror' | 'marks'>;
+    setup: Pick<Setup, 'distance' | 'width' | 'height' | 'dpi' | 'lenses' | 'mirror' | 'marks'>;
 }
 
 const STORE = 'genuary-2027-lenticular';
@@ -29,7 +29,7 @@ const defaults: Saved = {
     custom: {lpi: 60, angle: 54, thickness: 0.022},
     tested: {},
     unit: 'in',
-    setup: {distance: mine.distance, width: 6, height: 4, dpi: 720, lenses: 'vertical', fit: 'fill', mirror: false, marks: false},
+    setup: {distance: mine.distance, width: 6, height: 4, dpi: 720, lenses: 'vertical', mirror: false, marks: false},
 };
 
 function restore(): Saved {
@@ -102,9 +102,7 @@ const HTML = `
         <section>
             <h2>Print</h2>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
-            <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
             <div class="checks"><label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>${ask('marks', 'bleed and cut marks')}</div>
-            <p id="marks-size"></p>
             <label class="check"><input id="mirror" type="checkbox"><span>Mirror it, to print straight on the back of the sheet</span></label>
         </section>
     </div>
@@ -115,7 +113,7 @@ const HTML = `
 </div>
 <div class="looks">${choice('look', [['finished', 'Finished'], ['close', 'Close-up'], ['print', 'Print only']], 'Preview')}</div>
 <p class="caption" id="caption" role="status" hidden></p>
-${tip('images', '<p>Pick them all at once, or drop them on the page. They go in filename order, from the leftmost view to the rightmost.</p>')}
+${tip('images', '<p>Pick them all at once, or drop them on the page. They go in filename order, from the leftmost view to the rightmost, and are cropped to fill the print.</p>')}
 ${tip('sheet', '<p id="sheet-note"></p>')}
 ${tip('spacing', `<p id="spacing-note"></p>
 <ol>
@@ -224,7 +222,6 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('unit').value = saved.unit;
         for (const radio of radios('shape')) radio.checked = radio.value === (now.width >= now.height ? 'landscape' : 'portrait');
         for (const radio of radios('lenses')) radio.checked = radio.value === now.lenses;
-        for (const radio of radios('fit')) radio.checked = radio.value === now.fit;
         for (const radio of radios('look')) radio.checked = radio.value === look;
         $('lens-note').textContent = now.lenses === 'vertical' ? 'It changes as you turn it left and right. 3D needs this direction.' : 'It changes as you tip it up and down. Good for flips, but it can’t give depth.';
         $('dpi').value = String(now.dpi);
@@ -246,9 +243,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
             : `Seen from ${far(now.distance)}. The preview always looks from the distance you set, so the picture stays the same.`;
         $('marks').checked = now.marks;
         const whole = by(...fileSize({...now, marks: true}));
-        $('marks-size').hidden = !now.marks;
-        $('marks-size').textContent = `Print the image at exactly ${whole}. It cuts to ${by(now.width, now.height)}. Both sizes are printed in its margin.`;
-        $('marks-note').textContent = `The marks sit outside the size you chose, so nothing is lost from it. Each side gains ${measure(BLEED)} ${saved.unit} of extra picture and ${measure(MARGIN)} ${saved.unit} of white for the marks. Use paper bigger than ${whole}, with scaling off. If your sheet is already cut to size, leave this off or trim the print before you stick it down.`;
+        $('marks-note').textContent = `The marks sit outside the size you chose, so nothing is lost from it. Both sizes are printed in the margin. Each side gains ${measure(BLEED)} ${saved.unit} of extra picture and ${measure(MARGIN)} ${saved.unit} of white for the marks. Use paper bigger than ${whole}, with scaling off. If your sheet is already cut to size, leave this off or trim the print before you stick it down.`;
         $('mirror').checked = now.mirror;
         const own = saved.tested[saved.sheet];
         $('spacing-note').textContent = `One set of strips goes under each lens. ${
@@ -276,10 +271,11 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         const dots = dotsPerLens(now);
         const {width, height} = pixels(now);
         const isTight = views.length > dots;
-        $('fits').classList.toggle('problem', isTight);
-        $('fits').innerHTML = isTight
-            ? `Only ${dots.toFixed(1)} printed dots fit under each lens, so ${views.length} views will blend. Use up to ${Math.max(2, Math.floor(dots))}, or a finer printer setting.`
-            : `Exactly <strong>${by(...fileSize(now))}</strong>, ${width} × ${height} pixels. ${dots.toFixed(1)} dots under each lens.`;
+        const size = `Exactly <strong>${by(...fileSize(now))}</strong>${now.marks ? `, cuts to <strong>${by(now.width, now.height)}</strong>` : ''}`;
+        const detail = isTight
+            ? `<span class="problem">Only ${dots.toFixed(1)} printed dots fit under each lens, so ${views.length} views will blend. Use up to ${Math.max(2, Math.floor(dots))}, or a finer printer setting.</span>`
+            : `${width} × ${height} pixels, ${dots.toFixed(1)} dots per lens${now.mirror ? ', mirrored' : ''}`;
+        $('fits').innerHTML = `${size}<br>${detail}`;
         if (!isBusy) {
             $<HTMLButtonElement>('export').disabled = views.length < 2;
             $('export').querySelector('span')!.textContent = 'Export for printing';
@@ -500,7 +496,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         const value = Number($(id).value);
         return value >= low && value <= high ? value : undefined;
     };
-    /** A change of shape or fit means the preview's pictures have to be placed again. */
+    /** A change of size means the preview's pictures have to be placed again. */
     const change = (reload = false) => {
         update();
         if (reload) onPictures(views, setup());
@@ -535,10 +531,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         } else if (name === 'shape') {
             if ((value === 'landscape') !== isLandscape) return resize(height, width);
         } else if (name === 'lenses') saved.setup.lenses = value as Setup['lenses'];
-        else if (name === 'fit') {
-            saved.setup.fit = value as Setup['fit'];
-            return change(true);
-        } else if (name === 'look') look = value as Look;
+        else if (name === 'look') look = value as Look;
         else if (id === 'dpi') saved.setup.dpi = Number(value);
         else if (id === 'distance') saved.setup.distance = fromSlider(Number(value));
         else if (id === 'shift') shift = -Number(value) / 100;

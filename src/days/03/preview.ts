@@ -178,7 +178,7 @@ export function makePreview(canvas: HTMLCanvasElement) {
 
     return {
         /** Uploads the views as they sit on the print. */
-        load(images: ImageBitmap[], {width, height, fit}: Setup) {
+        load(images: ImageBitmap[], {width, height}: Setup) {
             const longest = images.length > 16 ? 768 : 1200;
             const scale = longest / Math.max(width, height);
             scratch.width = Math.round(width * scale);
@@ -193,7 +193,7 @@ export function makePreview(canvas: HTMLCanvasElement) {
             images.forEach((image, i) => {
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, scratch.width, scratch.height);
-                ctx.drawImage(image, ...place(image.width, image.height, scratch.width, scratch.height, fit));
+                ctx.drawImage(image, ...place(image.width, image.height, scratch.width, scratch.height));
                 gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, scratch.width, scratch.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, scratch);
             });
             gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
