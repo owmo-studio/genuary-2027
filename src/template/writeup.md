@@ -5,6 +5,10 @@ algorithmic: false
 
 Start with what the piece is and how the prompt was interpreted, in a sentence or two.
 
+## features
+
+List what changes each time, and what people can do with it.
+
 ## how it works
 
 Explain the system in the order it runs. Cover the idea first, then the code that carries it out.

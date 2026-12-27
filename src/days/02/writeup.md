@@ -7,9 +7,26 @@ It's New Year's Eve, 1999, and nobody turned the computer off. The desktop works
 
 ![The same desktop before midnight, just after it and in full chaos](./stages.png)
 
+## features
+
+### What changes each time
+
+- **Desktop:** one of six colour themes and seven kinds of wallpaper, with three to five programs left open from a set of ten.
+- **Date:** one of six ways to get the year wrong, such as 1/1/19100.
+- **Crash:** two kinds of failure take over, a few support them and some never happen.
+- **Screen savers:** two or three open during the crash, from a set of six. One is usually a smiley that watches your mouse.
+- **Cursor:** one of eight, and each wrecks what it touches.
+- **Monitor:** each has its own amount of tearing, colour split and bad memory.
+
+### What you can do
+
+- **Before midnight:** drag, minimise, maximise and close windows. Open icons, move them or drop them in the Trash. Use the Begin menu and the taskbar.
+- **After midnight:** all of it still works, badly. Dragged windows leave trails, and closing one brings more trouble.
+- **Once it settles:** nothing new appears until you click.
+
 ## how it works
 
-The desktop is never broken, only the picture of it is. A perfect copy keeps running out of sight while the crash wrecks what reaches the screen. Everything is drawn in code on a 640 × 480 canvas, then sent through a shader that acts as the monitor.
+The desktop is never broken, only the picture of it is. A perfect copy keeps running out of sight while the crash wrecks what reaches the screen. Everything is drawn in code on a 640 × 480 canvas, then sent through a shader that acts as the monitor. That includes the icons, which are canvas shapes snapped to a short list of colours, and the 5 × 7 pixel font, which is stored as hex.
 
 The snippets below are trimmed to the idea. The full versions are in [`crash.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/02/crash.ts), [`shell.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/02/shell.ts) and [`crt.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/02/crt.ts).
 
@@ -118,10 +135,3 @@ color *= 1. - gap * mix(.62, .4, brightness);
 The first version did all of this for every pixel on the display. Splitting it, and capping the resolution, took a 6K window from about 41 ms a frame to 5.
 
 **Use it for** any low-resolution look on a large screen. The glow is almost free too, since it's read from the first pass's mipmaps.
-
-## also in there
-
-- **Icons and wallpaper** are ordinary canvas shapes, snapped to a short list of colours with their soft edges removed. That's enough to make them read as bitmaps.
-- **The type** is a 5 × 7 pixel font stored as a string of hex, so there are no font files.
-- **The cursor** is one of eight, and each wrecks what it touches.
-- **The desktop works.** Windows, icons and the menu all respond before midnight, and keep trying afterwards.

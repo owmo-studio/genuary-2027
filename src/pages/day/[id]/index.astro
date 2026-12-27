@@ -27,7 +27,7 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
         <div class="actions">
             <button class="button" type="button" id="refresh">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3.4h-3.4" /></svg>
-                new artwork
+                {writeup.data.algorithmic ? 'new artwork' : 'refresh'}
             </button>
             <a class="button quiet" href={day.sketchHref}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
@@ -52,7 +52,7 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
 </Page>
 
 <script>
-    // Every load of the sketch draws a new seed, so reloading only the frame makes a new artwork.
+    // Every load of the sketch draws a new seed. Reloading only the frame makes a new artwork, or runs the same one again.
     const stage = document.querySelector<HTMLIFrameElement>('.stage')!;
     document.querySelector('#refresh')!.addEventListener('click', () => stage.contentWindow!.location.reload());
 </script>

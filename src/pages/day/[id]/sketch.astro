@@ -1,8 +1,11 @@
 ---
+import {getEntry} from 'astro:content';
 import {openDays} from '../../../data/days';
 
 export const getStaticPaths = () => openDays.map(day => ({params: {id: day.id}, props: {day}}));
 const {day} = Astro.props;
+const writeup = await getEntry('writeups', day.source);
+const refresh = writeup?.data.algorithmic ? 'New artwork' : 'Refresh';
 ---
 
 <!doctype html>
@@ -67,7 +70,7 @@ const {day} = Astro.props;
     </head>
     <body data-source={day.source}>
         <nav class="controls" aria-label="Artwork" hidden>
-            <button type="button" aria-label="New artwork" title="New artwork">
+            <button type="button" aria-label={refresh} title={refresh}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3.4h-3.4" /></svg>
             </button>
             <a href={day.href} aria-label="Exit full window" title="Exit full window (Esc)">
