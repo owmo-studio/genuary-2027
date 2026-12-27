@@ -1,0 +1,40 @@
+import type {Random} from '@owmo/engine';
+
+/** How the rolled-over year gets printed. Most of these are documented Y2K bugs. */
+export const DATE_BUGS = ['1/1/19100', '1/1/100', '1/1/1900', '1/1/19:0', '1/1/00', '1/4/1980'];
+
+export const DIALOGS: [title: string, message: string][] = [
+    ['Date/Time', 'The year is now %y.'],
+    ['Date/Time', 'It is %d. Go back?'],
+    ['System Error', 'Year out of range: %y'],
+    ['System Error', 'The millennium has performed an illegal operation.'],
+    ['Warning', 'You were told to turn it off.'],
+    ['Warning', 'Your computer is 100 years old.'],
+    ['First Bank Online', 'Balance as of %d: $0.00'],
+    ['First Bank Online', 'You owe 100 years of interest.'],
+    ['Power Grid', 'Electricity has not been invented yet.'],
+    ['Dial-Up', 'The telephone network has left.'],
+    ['Dial-Up', 'No dial tone. No operator. No phone.'],
+    ['Video Rental', 'Your tape is 36,525 days late.'],
+    ['Toaster', 'TOAST.DLL is not Y2K ready.'],
+    ['Air Traffic', 'Planes not found.'],
+    ['Elevator 2', 'Which floor? There are no floors.'],
+    ['Memory', 'Not enough memory to show this error.'],
+    ['Printer', 'Paper jam in 1900.'],
+    ['Fatal Exception', '0E at 0028:C0011900'],
+    ['Setup', 'Installing apocalypse... 99%'],
+    ['Screen Saver', 'Unable to save screen.'],
+    ['Panic', 'Do not panic. OK to panic?'],
+    ['Panic', 'AAAAAAAAAAAAAAAA!'],
+    ['Birthday', 'Happy -100th birthday!'],
+    ['Tip of the Day', 'Buy canned food.'],
+];
+
+export const HEADLINES = ['BANKS CLOSED UNTIL 1901', 'LIGHTS OUT WORLDWIDE', 'PHONES GO SILENT', 'IT IS 1900 AGAIN', 'ALL VCRS NOW BLINK 12:00', 'STOCK UP ON BATTERIES', 'THEY WARNED YOU', 'TRAFFIC LIGHTS GIVE UP'];
+
+export const WORDS = ['Y2K', '2000', '19100', 'ERROR', 'MILLENNIUM', 'WWW', 'RADICAL', 'OH NO', '00', 'CYBER', 'EXTREME', 'AS IF!', 'WHOA', '1900?', 'TURBO', 'GAME OVER'];
+export const BURSTS = ['NEW!', 'HOT!', 'FREE!', 'COOL!', 'WOW!', 'OOPS', 'Y2K!'];
+export const TASKS = ['Read Me', 'My Stuff', 'Cyber', 'Mail (99)', 'Resume'];
+
+export const fill = (message: string, date: string) => message.replace('%d', date).replace('%y', date.split('/').at(-1)!);
+export const garbage = (random: Random, length: number) => Array.from({length}, () => String.fromCharCode(random.integer(33, 126))).join('');
