@@ -10,7 +10,7 @@ A lenticular print hides several pictures under a sheet of tiny lenses, so it mo
 ### What it does
 
 - **Images:** choose or drop a sequence. It sorts them by number, spots gaps, and lets you drag them into a new order.
-- **Sheets:** eleven real sheets from three suppliers, from 20 to 100 lenses per inch, or your own numbers.
+- **Sheets:** fifteen real sheets from four suppliers, from 20 to 100 lenses per inch, or your own numbers.
 - **Preview:** turn the print by hand, zoom in on the lenses, or take the lens sheet off to see the woven print underneath.
 - **Eyes:** a cutaway shows which view each eye is seeing.
 - **Export:** a PNG at the printer's own resolution that opens at its true size, with optional bleed and cut marks.

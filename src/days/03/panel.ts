@@ -90,7 +90,7 @@ const HTML = `
             <div class="field">Lenses run${choice('lenses', [['vertical', 'Up and down'], ['horizontal', 'Side to side']], 'Lenses run')}</div>
             <p class="note" id="lens-note"></p>
             <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
-            <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(({dpi, name}) => ({value: dpi, name})))}</select></label>
+            <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
             <label>Viewing distance <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></label>
             <label id="shift-field">Depth <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></label>
             <p id="shift-note">Moves a 3D scene in front of the print or behind it. What sits still looks sharpest.</p>
@@ -416,6 +416,15 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
                 if (pitch) saved.tested[saved.sheet] = pitch;
             }
         }
+        change();
+    });
+    // Double-click a slider, or its label, to put it back.
+    root.addEventListener('dblclick', event => {
+        const slider = (event.target as Element).closest('label')?.querySelector<HTMLInputElement>('[type=range]');
+        if (!slider) return;
+        if (slider.id === 'distance') saved.setup.distance = sheet().distance;
+        else shift = 0;
+        slider.blur();
         change();
     });
     // Show what was kept once a typed value is finished.
