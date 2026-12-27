@@ -72,11 +72,19 @@ const HTML = `
         </section>
         <section>
             <h2>Lens sheet</h2>
-            <div class="field first"><label for="sheet">Sheet</label>${ask('sheet', 'this sheet')}<select id="sheet">${groups.map(group => `<optgroup label="${group}">${options(SHEETS.filter(sheet => sheet.group === group).map(({id, name}) => ({value: id, name})))}</optgroup>`).join('')}<option value="custom">Another sheet</option></select></div>
+            <label>Size<select id="size">${options(SIZES.map(({id, name}) => ({value: id, name})))}<option value="custom">Another size</option></select></label>
+            <div class="row" id="custom-size" style="margin-top:12px">
+                <label>Width<input id="width" type="number" min="0" step="any" inputmode="decimal"></label>
+                <label>Height<input id="height" type="number" min="0" step="any" inputmode="decimal"></label>
+                <label>Unit<select id="unit"><option value="in">in</option><option value="mm">mm</option></select></label>
+            </div>
+            <div class="field">Shape${choice('shape', [['landscape', 'Landscape'], ['portrait', 'Portrait']], 'Shape')}</div>
+            <div class="field"><label for="sheet">Sheet</label>${ask('sheet', 'this sheet')}<select id="sheet">${groups.map(group => `<optgroup label="${group}">${options(SHEETS.filter(sheet => sheet.group === group).map(({id, name}) => ({value: id, name})))}</optgroup>`).join('')}<option value="custom">Another sheet</option></select></div>
             <div class="row" id="custom" style="margin-top:12px">
                 <label>Lenses / inch<input id="lpi" type="number" min="5" max="250" step="any" inputmode="decimal"></label>
                 <label>Angle, degrees<input id="angle" type="number" min="10" max="90" step="any" inputmode="decimal"></label>
             </div>
+            <div class="field">Lenses run${ask('lenses', 'the direction of the lenses')}${choice('lenses', [['vertical', 'Up and down'], ['horizontal', 'Side to side']], 'Lenses run')}</div>
             <canvas class="section" id="section" role="img" aria-label="Three lenses seen from the end, with a line from each eye to the strip it sees"></canvas>
             <p class="note eyes"><span>Left eye: view <b id="left-eye"></b></span><span>Right eye: view <b id="right-eye"></b></span></p>
             <div class="field"><label for="tested">Strips per inch</label>${ask('spacing', 'strips per inch and the test page')}</div>
@@ -88,16 +96,8 @@ const HTML = `
         </section>
         <section>
             <h2>Print</h2>
-            <label>Size<select id="size">${options(SIZES.map(({id, name}) => ({value: id, name})))}<option value="custom">Another size</option></select></label>
-            <div class="row" id="custom-size" style="margin-top:12px">
-                <label>Width<input id="width" type="number" min="0" step="any" inputmode="decimal"></label>
-                <label>Height<input id="height" type="number" min="0" step="any" inputmode="decimal"></label>
-                <label>Unit<select id="unit"><option value="in">in</option><option value="mm">mm</option></select></label>
-            </div>
-            <div class="field">Shape${choice('shape', [['landscape', 'Landscape'], ['portrait', 'Portrait']], 'Shape')}</div>
-            <div class="field">Lenses run${ask('lenses', 'the direction of the lenses')}${choice('lenses', [['vertical', 'Up and down'], ['horizontal', 'Side to side']], 'Lenses run')}</div>
-            <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
+            <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
             <div class="field"><label for="distance">Viewing distance</label>${ask('distance', 'viewing distance')} <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></div>
             <div class="field" id="shift-field"><label for="shift">Focal plane</label>${ask('shift', 'the focal plane')} <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></div>
             <label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>
@@ -506,13 +506,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         const isLandscape = width >= height;
         if (id === 'sheet') {
             saved.sheet = value;
-            const {distance, size} = sheet();
-            saved.setup.distance = distance;
-            if (size) {
-                isCustomSize = false;
-                saved.setup.lenses = 'vertical';
-                return resize(...size);
-            }
+            saved.setup.distance = sheet().distance;
         } else if (id === 'lpi') saved.custom.lpi = number(id, 5, 250) ?? saved.custom.lpi;
         else if (id === 'angle') saved.custom.angle = number(id, 10, 90) ?? saved.custom.angle;
         else if (id === 'size') {
