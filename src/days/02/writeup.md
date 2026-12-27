@@ -14,6 +14,8 @@ The snippets below are trimmed to the idea. The full versions are in [`crash.ts`
 
 ### 1. Keep a good copy
 
+![An intact desktop beside a wrecked one. One window is repainted from the first to the second](./graphics/good-copy.svg)
+
 The crash only ever draws on `wreck`. A coarse grid tracks how much of it is covered, and when that passes about 60%, the system repaints a window, the taskbar or a random patch from the good copy. That keeps roughly a third of the desktop readable, however long it runs.
 
 ```ts
@@ -30,7 +32,9 @@ function repaint() {
 
 ### 2. Copy pixels to the wrong place
 
-Most of the glitches draw nothing new. They copy part of the canvas back on to itself at the wrong address, so they always match what's there and look like a fault, not an effect.
+![Three windows with moved pixels in orange: a strip shifted sideways, columns sliding down and a row stretched to the right](./graphics/wrong-place.svg)
+
+Most of the glitches draw nothing new. They copy part of the canvas back on to itself at the wrong address, so they always match what's there and look like a fault, not an effect. In these graphics, orange marks the pixels that moved.
 
 ```ts
 // Slip: a strip lands a few columns over.
@@ -49,6 +53,8 @@ Snapping to 8 or 16 pixels matters. Real video memory fails in blocks, and unali
 **Use it for** glitches on any canvas. It needs detail to work with, so it does nothing on flat colour. Create the canvas with `willReadFrequently: true` to keep hundreds of small copies cheap.
 
 ### 3. Pace the chaos with a table
+
+![Six failures over time. Slips start with the first glitch and fatal errors start last. All of them stop at 10.7 seconds](./graphics/pacing.svg)
 
 Each failure has a rate and a point in the ramp where it starts. Small faults come first and the loud ones wait. Each artwork also gives every failure a strength, which can be zero, so crashes have different characters.
 
@@ -74,6 +80,8 @@ After about eleven seconds the rates drop to zero. What still moves is drawn ove
 
 ### 4. Forget to repaint
 
+![A window dragged diagonally twice. Early on it leaves a few scraps behind, and later it leaves a solid trail](./graphics/trails.svg)
+
 When a program froze in the 90s, dragging a window over it left a trail. Here, each tile behind a dragged window is either repainted from the good copy or skipped. The number skipped grows with the crash.
 
 ```ts
@@ -90,6 +98,8 @@ The choice comes from the tile's position, not a random number. A tile that fail
 **Use it for** drag trails, or for any reveal that should break up in patches.
 
 ### 5. Break the signal, then add the glass
+
+![A desktop with misplaced tiles, then the same picture curved and covered in scanlines](./graphics/two-passes.svg)
 
 The monitor is two shader passes. The first works at 640 × 480 and does the expensive part: dithering to the 216-colour web palette, torn rows and failing sections. The second runs at full size and only adds what belongs to the glass, such as the curve, scanlines and glow.
 
