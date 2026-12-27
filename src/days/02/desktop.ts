@@ -1,7 +1,7 @@
 import type {Random} from '@owmo/engine';
 import {TASKS} from './copy';
 import {text, textWidth} from './font';
-import {icons, makeCanvas, memphis, type Ctx} from './shapes';
+import {icons, makeCanvas, memphis, pixelIcon, snap, type Ctx} from './shapes';
 import type {Theme, Wallpaper} from './themes';
 import {bevel, makeApp} from './windows';
 
@@ -165,27 +165,48 @@ const wallpapers: Record<Wallpaper, (ctx: Ctx, theme: Theme, random: Random) => 
     },
 };
 
+/** Ordered dithering down to the web palette, for wallpapers with gradients. */
+function dither(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d')!;
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    image.data.forEach((value, i) => {
+        if (i % 4 === 3) return;
+        const pixel = Math.floor(i / 4);
+        const threshold = (order[(Math.floor(pixel / canvas.width) % 4) * 4 + ((pixel % canvas.width) % 4)] + 0.5) / 16;
+        image.data[i] = Math.floor((value / 255) * 5 + threshold * 0.96 + 0.02) * 51;
+    });
+    ctx.putImageData(image, 0, 0);
+}
+
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** A desktop icon with its label. */
+export function makeIcon(theme: Theme, name: string, label: string, colors = ['#3366cc', '#ffcc00', '#ff3399'], variant = 0) {
+    const {canvas, ctx} = makeCanvas(66, 48);
+    ctx.drawImage(pixelIcon(name, 32, colors, variant), 17, 0);
+    const width = textWidth(label) + 6;
+    ctx.fillStyle = theme.title[0];
+    ctx.fillRect(Math.round(33 - width / 2), 36, width, 11);
+    text(ctx, label, 33, 38, '#ffffff', {align: 'center'});
+    return canvas;
+}
 
 /** The computer as it should look. It stays intact behind the crash, so the system can keep trying to repaint itself. */
 export function makeDesktop(theme: Theme, wallpaper: Wallpaper, random: Random) {
     const {canvas, ctx} = makeCanvas(W, H);
-    ctx.fillStyle = theme.desk[0];
-    ctx.fillRect(0, 0, W, H);
-    wallpapers[wallpaper](ctx, theme, random.fork('wallpaper'));
+    // The wallpaper is a 320 x 240 bitmap with few colours, stretched to fit.
+    const paper = makeCanvas(W / 2, H / 2);
+    paper.ctx.scale(0.5, 0.5);
+    paper.ctx.fillStyle = theme.desk[0];
+    paper.ctx.fillRect(0, 0, W, H);
+    wallpapers[wallpaper](paper.ctx, theme, random.fork('wallpaper'));
+    if (wallpaper === 'sky' || wallpaper === 'grid') dither(paper.canvas);
+    else snap(paper, [...theme.desk, ...theme.accents, '#000000', '#ffffff', '#cccccc', '#99ccff', '#663399']);
+    ctx.drawImage(paper.canvas, 0, 0, W, H);
 
     const labels: [string, string][] = [['computer', 'My PC'], ['folder', 'My Stuff'], ['globe', 'Internet'], ['floppy', 'Floppy A:'], ['disc', 'CD-ROM D:'], ['bin', 'Trash']];
-    labels.forEach(([name, label], i) => {
-        const y = 28 + i * 66;
-        ctx.save();
-        ctx.translate(36, y);
-        icons[name](ctx, 16, ['#3366cc', '#ffcc00', '#ff3399'], 0);
-        ctx.restore();
-        const width = textWidth(label) + 6;
-        ctx.fillStyle = theme.title[0];
-        ctx.fillRect(Math.round(36 - width / 2), y + 20, width, 11);
-        text(ctx, label, 36, y + 22, theme.name === 'Bubble' ? '#ffffff' : theme.titleInk, {align: 'center'});
-    });
+    labels.forEach(([name, label], i) => ctx.drawImage(makeIcon(theme, `icon-${name}`, label), 4, 10 + i * 66));
 
     const layout = random.fork('windows');
     const names = layout.selection.sample(['files', 'browser', 'audio', 'player', 'prompt', 'chat', 'defrag', 'mines', 'paint', 'demo'], layout.integer(3, 5));

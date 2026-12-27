@@ -34,6 +34,7 @@ export const HEADLINES = ['BANKS CLOSED UNTIL 1901', 'LIGHTS OUT WORLDWIDE', 'PH
 
 export const WORDS = ['Y2K', '2000', '19100', 'ERROR', 'MILLENNIUM', 'WWW', 'RADICAL', 'OH NO', '00', 'CYBER', 'EXTREME', 'AS IF!', 'WHOA', '1900?', 'TURBO', 'GAME OVER'];
 export const BURSTS = ['NEW!', 'HOT!', 'FREE!', 'COOL!', 'WOW!', 'OOPS', 'Y2K!'];
+export const OFFERS = [['CANNED BEANS', '1900 prices!'], ['1000 HOURS', 'of dial tone'], ['BUNKER', '0% down'], ['Y2K PATCH', '4 floppies!'], ['CANDLES', 'buy 1 get 99'], ['ABACUS', 'Y2K ready!'], ['You are the', '19,100th visitor']];
 export const TASKS = ['Read Me', 'My Stuff', 'Cyber', 'Mail (99)', 'Resume'];
 
 export const fill = (message: string, date: string) => message.replace('%d', date).replace('%y', date.split('/').at(-1)!);

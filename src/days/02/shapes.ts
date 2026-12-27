@@ -160,7 +160,7 @@ export const memphis: Record<string, Symbol> = {
     },
 };
 
-const line = (r: number) => Math.max(1.5, r * 0.07);
+const line = (r: number) => Math.max(1.2, r * 0.07);
 
 export const icons: Record<string, Symbol> = {
     smiley(ctx, r) {
@@ -380,7 +380,45 @@ export const icons: Record<string, Symbol> = {
     },
 };
 
-export const stamps = {...memphis, ...Object.fromEntries(Object.entries(icons).map(([name, draw]) => [`icon-${name}`, draw]))};
+/** The colours a 90s icon editor offered, plus a few brighter ones. */
+const ICON_COLORS = ['#000000', '#ffffff', '#cccccc', '#999999', '#666666', '#333366', '#ff0000', '#990000', '#ffff00', '#ffcc00', '#cc9900', '#00ff00', '#33cc33', '#006600', '#00ffff', '#0099cc', '#0000ff', '#000099', '#3366cc', '#ff33cc', '#990099', '#ff6633', '#cccc99', '#66ff33', '#ffff99'];
+const channels = (color: string) => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+
+/** Snaps every pixel to a short list of colours and removes the soft edges, so a drawn shape becomes a bitmap. */
+export function snap({canvas}: {canvas: HTMLCanvasElement}, colors: string[]) {
+    const ctx = canvas.getContext('2d')!;
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const {data} = image;
+    const list = colors.map(channels);
+    const known = new Map<number, number[]>();
+    for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 128) {
+            data[i + 3] = 0;
+            continue;
+        }
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        let nearest = known.get(key);
+        if (!nearest) {
+            const distance = (c: number[]) => (c[0] - data[i]) ** 2 + (c[1] - data[i + 1]) ** 2 + (c[2] - data[i + 2]) ** 2;
+            nearest = list.reduce((best, c) => (distance(c) < distance(best) ? c : best));
+            known.set(key, nearest);
+        }
+        data.set(nearest, i);
+        data[i + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+    return canvas;
+}
+
+/** Turns a symbol into a small bitmap icon. */
+export function pixelIcon(name: string, size: number, colors: string[], variant = 0) {
+    const icon = makeCanvas(size, size);
+    icon.ctx.translate(size / 2, size / 2);
+    stamps[name](icon.ctx, size / 2 - 1, colors, variant);
+    return snap(icon, [...ICON_COLORS, ...colors]);
+}
+
+export const stamps: Record<string, Symbol> = {...memphis, ...Object.fromEntries(Object.entries(icons).map(([name, draw]) => [`icon-${name}`, draw]))};
 
 /** Extruded bitmap lettering with a gradient face, on a wave or a slope. */
 export function wordArt(random: Random, word: string, scale: number, colors: string[]) {

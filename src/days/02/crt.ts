@@ -1,3 +1,4 @@
+import {MAX_FAULTS, type Fault} from './crash';
 import {H, W} from './desktop';
 
 const VERTEX = `#version 300 es
@@ -10,19 +11,17 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
 uniform sampler2D uFrame;   // The desktop, 640 x 480
-uniform sampler2D uOutside; // Everything that has left the screen
 uniform sampler2D uSticker;
 uniform vec2 uSize;         // Canvas size in device pixels
 uniform vec2 uCentre;       // Centre of the glass
 uniform float uScale;       // Device pixels per screen pixel
-uniform vec4 uRoom;         // Area covered by uOutside, in screen pixels from the glass centre
 uniform vec4 uStickerBox;
 uniform float uTime;
 uniform float uLevel;       // How far the crash has got
-uniform float uFlash;
-uniform float uRoll;
 uniform float uSeed;
-uniform vec3 uFault;        // Strength of tearing, bad tiles and colour split
+uniform vec3 uWear;         // Strength of tearing, bad tiles and colour split
+uniform vec4 uFaultBox[${MAX_FAULTS}];  // Failing sections, in screen pixels
+uniform vec2 uFaultKind[${MAX_FAULTS}]; // What each one does, and its seed
 out vec4 color;
 
 const vec2 SCREEN = vec2(${W}., ${H}.);
@@ -52,7 +51,7 @@ vec3 texel(ivec2 p) {
     vec2 tile = floor(vec2(p) / vec2(32., 16.));
     float slot = floor(uTime * .8 + hash(tile) * 7.);
     float region = hash(floor(tile / vec2(4., 5.)) + floor(uTime * .35) * 17.);
-    if (hash(tile + slot * 3.1) < uFault.y * uLevel * step(.6, region)) {
+    if (hash(tile + slot * 3.1) < uWear.y * uLevel * step(.6, region)) {
         float kind = hash(tile.yx + slot);
         if (kind < .3) c = c.gbr;
         else if (kind < .55) c = 1. - c;
@@ -71,45 +70,82 @@ vec3 screen(vec2 p) {
     return mix(mix(texel(a), texel(a + ivec2(1, 0)), f.x), mix(texel(a + ivec2(0, 1)), texel(a + 1), f.x), f.y);
 }
 
-vec4 outsideTexel(ivec2 p) {
-    ivec2 size = textureSize(uOutside, 0);
-    if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size))) return vec4(0.);
-    vec4 c = texelFetch(uOutside, p, 0);
-    return c.a > .5 ? vec4(palette(c.rgb / c.a, p), 1.) : vec4(0.);
+// Section failures that read the wrong part of memory.
+vec2 misread(vec2 p, vec4 area, float kind, float seed) {
+    vec2 q = p - area.xy;
+    vec2 tile = floor(q / vec2(16., 8.));
+    if (kind == 0.) return p + (floor(vec2(hash(tile + seed), hash(tile.yx + seed + 5.)) * 9.) - 4.) * vec2(16., 8.);
+    if (kind == 1.) return vec2(area.x + mod(q.x + floor(q.y) * (3. + floor(hash(vec2(seed)) * 9.)), area.z), p.y);
+    if (kind == 2.) return area.xy + floor(q / 8.) * 8. + 4.;
+    if (kind == 3.) return vec2(p.x + (hash(vec2(floor(q.y / 2.), seed)) - .5) * 60., p.y);
+    return p;
 }
-vec4 outside(vec2 p) {
-    vec2 f = p - .5;
-    vec2 i = floor(f);
-    f = clamp((f - i - .5) * max(uScale, 1.) + .5, 0., 1.);
-    ivec2 a = ivec2(i);
-    return mix(mix(outsideTexel(a), outsideTexel(a + ivec2(1, 0)), f.x), mix(outsideTexel(a + ivec2(0, 1)), outsideTexel(a + 1), f.x), f.y);
+// Section failures that get the colours wrong.
+vec3 miscolour(vec3 c, vec2 p, vec4 area, float kind, float seed) {
+    vec2 q = floor(p - area.xy);
+    vec2 tile = floor(q / 8.);
+    vec3 loud = step(.5, vec3(hash(vec2(seed, 1.)), hash(vec2(seed, 2.)), hash(vec2(seed, 3.))));
+    if (kind == 4.) {
+        // Stuck columns.
+        float column = floor(q.x / 2.);
+        float h = hash(vec2(column, seed));
+        return h < .45 ? step(.5, vec3(hash(vec2(column, 1.)), hash(vec2(column, 2.)), hash(vec2(column, 3.)))) : c;
+    }
+    if (kind == 5.) {
+        // The same small sprite repeated through every other tile.
+        vec2 cell = mod(q, 8.);
+        cell.x = min(cell.x, 7. - cell.x);
+        float lit = step(.5, hash(cell + floor(seed * 7.)));
+        return hash(tile + seed) < .6 ? mix(vec3(0.), loud, lit) : c;
+    }
+    if (kind == 6.) return hash(vec2(floor(seed * 9.))) < .5 ? c.brg : 1. - c.gbr;
+    if (kind == 7.) {
+        // One bit per pixel.
+        float light = dot(c, vec3(.3, .59, .11));
+        return mix(vec3(0.), max(loud, vec3(.2, 0., .2)), step(bayer(ivec2(q)), light));
+    }
+    return c;
 }
 
 vec3 glass(vec2 n) {
     vec2 p = (n * .5 + .5) * SCREEN;
-    p.y = mod(p.y + uRoll * SCREEN.y, SCREEN.y);
     float row = floor(p.y);
     // Torn rows: a few bands lose sync and slide sideways.
     for (float i = 0.; i < 5.; i++) {
         float slot = floor(uTime * (.9 + i * .37) + i * 3.);
         float top = hash(vec2(slot, i)) * SCREEN.y;
         float size = 4. + 46. * pow(hash(vec2(i, slot + 9.)), 2.);
-        if (row > top && row < top + size) p.x += (hash(vec2(slot, i + 4.)) - .5) * 210. * uFault.x * uLevel;
+        if (row > top && row < top + size) p.x += (hash(vec2(slot, i + 4.)) - .5) * 210. * uWear.x * uLevel;
     }
-    p.x += (hash(vec2(row, floor(uTime * 12.))) - .5) * uLevel * uFault.x * 1.4;
+    p.x += (hash(vec2(row, floor(uTime * 12.))) - .5) * uLevel * uWear.x * 1.4;
     p.x = mod(p.x, SCREEN.x);
+    vec2 at = p;
+    for (int i = 0; i < ${MAX_FAULTS}; i++) {
+        vec4 area = uFaultBox[i];
+        if (area.z > 0. && all(greaterThanEqual(at, area.xy)) && all(lessThan(at, area.xy + area.zw))) p = misread(p, area, uFaultKind[i].x, uFaultKind[i].y);
+    }
+    p = mod(p, SCREEN);
 
-    float split = .35 + uLevel * uFault.z * (1. + 1.5 * abs(n.x));
+    float split = .35 + uLevel * uWear.z * (1. + 1.5 * abs(n.x));
     vec3 c = vec3(screen(p + vec2(split, 0.)).r, screen(p).g, screen(p - vec2(split, 0.)).b);
+
+    for (int i = 0; i < ${MAX_FAULTS}; i++) {
+        vec4 area = uFaultBox[i];
+        if (area.z > 0. && all(greaterThanEqual(at, area.xy)) && all(lessThan(at, area.xy + area.zw))) c = miscolour(c, at, area, uFaultKind[i].x, uFaultKind[i].y);
+    }
 
     vec2 uv = p / SCREEN;
     vec3 glow = textureLod(uFrame, uv, 2.5).rgb * .55 + textureLod(uFrame, uv, 4.5).rgb * .45;
-    // Scanlines need at least two device pixels per row, so they fade out on small screens.
-    float lines = smoothstep(1.5, 2.6, uScale);
-    float beam = 1. - lines * .34 * (.5 + .5 * cos(6.28318 * p.y));
-    float grille = 1. - .1 * lines * step(2., mod(gl_FragCoord.x, 3.));
-    c = c * beam * grille * 1.06 + glow * glow * .24;
-    c += uFlash * .35;
+    // One scanline for every two rows of pixels keeps them visible at any size. Bright areas bloom and thin the gaps.
+    float light = dot(c, vec3(.3, .59, .11));
+    float gap = .5 + .5 * cos(3.14159 * ((n.y * .5 + .5) * SCREEN.y - 1.));
+    float beam = 1. - gap * mix(.62, .4, light) * smoothstep(.7, 1.2, uScale);
+    // Red, green and blue phosphor stripes.
+    float stripe = mod(gl_FragCoord.x, 3.);
+    vec3 phosphor = mix(vec3(1.), vec3(stripe < 1., stripe >= 1. && stripe < 2., stripe >= 2.) * .5 + .8, .55);
+    // A faint band of light drifts down the tube.
+    float hum = 1. + .05 * smoothstep(.25, 0., abs(fract((n.y * .5 + .5) - uTime * .09) - .5));
+    c = c * beam * phosphor * hum * 1.24 + glow * glow * .3;
     c *= 1. - .3 * dot(n, n) * .5;
     // A soft window reflection.
     float shine = smoothstep(.55, 0., length((n - vec2(-.62, -.72)) * vec2(1., 1.5)));
@@ -153,28 +189,21 @@ void main() {
 
     if (d < px) base = mix(glass(curved), base, smoothstep(0., px, d));
 
-    // Pieces in the room cast a shadow on the monitor behind them.
-    vec2 o = v - uRoom.xy;
-    float shade = textureLod(uOutside, (o - vec2(7., 9.)) / uRoom.zw, 1.6).a;
-    base *= 1. - .5 * shade;
-    vec4 piece = outside(o);
-    color = vec4(mix(base, piece.rgb / max(piece.a, .001), piece.a), 1.);
+    color = vec4(base, 1.);
 }`;
 
 export interface Look {
     size: [number, number];
     centre: [number, number];
     scale: number;
-    room: [number, number, number, number];
     stickerBox: [number, number, number, number];
     time: number;
     level: number;
-    flash: number;
-    roll: number;
-    fault: [number, number, number];
+    wear: [number, number, number];
+    faults: Fault[];
 }
 
-/** Draws the desktop on a curved tube inside a beige monitor, with the escaped pieces in front of it. */
+/** Draws the desktop on a curved tube inside a beige monitor. */
 export function makeCrt(canvas: HTMLCanvasElement, seed: number, sticker: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', {alpha: false, antialias: false});
     if (!gl) throw new Error('This sketch needs WebGL 2');
@@ -193,10 +222,10 @@ export function makeCrt(canvas: HTMLCanvasElement, seed: number, sticker: HTMLCa
     gl.bindVertexArray(gl.createVertexArray());
 
     const at = (name: string) => gl.getUniformLocation(program, name);
-    const uniforms = Object.fromEntries(['uSize', 'uCentre', 'uScale', 'uRoom', 'uStickerBox', 'uTime', 'uLevel', 'uFlash', 'uRoll', 'uFault'].map(name => [name, at(name)]));
+    const uniforms = Object.fromEntries(['uSize', 'uCentre', 'uScale', 'uStickerBox', 'uTime', 'uLevel', 'uWear', 'uFaultBox', 'uFaultKind'].map(name => [name, at(name)]));
     gl.uniform1f(at('uSeed'), seed);
 
-    const textures = ['uFrame', 'uOutside', 'uSticker'].map((name, unit) => {
+    const textures = ['uFrame', 'uSticker'].map((name, unit) => {
         const texture = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -206,29 +235,33 @@ export function makeCrt(canvas: HTMLCanvasElement, seed: number, sticker: HTMLCa
         gl.uniform1i(at(name), unit);
         return texture;
     });
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    const faultBoxes = new Float32Array(MAX_FAULTS * 4);
+    const faultKinds = new Float32Array(MAX_FAULTS * 2);
     const upload = (unit: number, source: HTMLCanvasElement) => {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         gl.generateMipmap(gl.TEXTURE_2D);
     };
-    upload(2, sticker);
+    upload(1, sticker);
 
     return {
-        draw(frame: HTMLCanvasElement, outside: HTMLCanvasElement, look: Look) {
+        draw(frame: HTMLCanvasElement, look: Look) {
             upload(0, frame);
-            upload(1, outside);
             gl.viewport(0, 0, ...look.size);
             gl.uniform2f(uniforms.uSize, ...look.size);
             gl.uniform2f(uniforms.uCentre, ...look.centre);
             gl.uniform1f(uniforms.uScale, look.scale);
-            gl.uniform4f(uniforms.uRoom, ...look.room);
             gl.uniform4f(uniforms.uStickerBox, ...look.stickerBox);
             gl.uniform1f(uniforms.uTime, look.time);
             gl.uniform1f(uniforms.uLevel, look.level);
-            gl.uniform1f(uniforms.uFlash, look.flash);
-            gl.uniform1f(uniforms.uRoll, look.roll);
-            gl.uniform3f(uniforms.uFault, ...look.fault);
+            gl.uniform3f(uniforms.uWear, ...look.wear);
+            faultBoxes.fill(0);
+            look.faults.forEach((fault, i) => {
+                faultBoxes.set([fault.x, fault.y, fault.w, fault.h], i * 4);
+                faultKinds.set([fault.kind, fault.seed], i * 2);
+            });
+            gl.uniform4fv(uniforms.uFaultBox, faultBoxes);
+            gl.uniform2fv(uniforms.uFaultKind, faultKinds);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
         destroy() {

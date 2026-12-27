@@ -1,7 +1,7 @@
 import type {Random} from '@owmo/engine';
-import {DIALOGS, HEADLINES, fill, garbage} from './copy';
+import {BURSTS, DIALOGS, HEADLINES, OFFERS, WORDS, fill, garbage} from './copy';
 import {text, textWidth} from './font';
-import {icons, makeCanvas, stamps, type Ctx} from './shapes';
+import {burst, makeCanvas, pixelIcon, snap, stamps, wordArt, type Ctx} from './shapes';
 import type {Theme} from './themes';
 
 export const BAR = 15;
@@ -27,10 +27,7 @@ const button = (ctx: Ctx, theme: Theme, label: string, box: Box) => {
 };
 
 const icon = (ctx: Ctx, name: string, x: number, y: number, r: number, colors = ['#3366cc', '#ffcc00', '#ff3399']) => {
-    ctx.save();
-    ctx.translate(x, y);
-    icons[name](ctx, r, colors, 0);
-    ctx.restore();
+    ctx.drawImage(pixelIcon(`icon-${name}`, r * 2, colors), Math.round(x - r), Math.round(y - r));
 };
 
 function scrollbar(ctx: Ctx, theme: Theme, [x, y, w, h]: Box, at = 0.2) {
@@ -250,11 +247,8 @@ export const APPS: Record<string, App> = {
             ctx.clip();
             const names = Object.keys(stamps);
             for (let i = 0; i < 7; i++) {
-                ctx.save();
-                ctx.translate(x + random.uniform(45, w - 15), y + random.uniform(14, h - 34));
-                ctx.rotate(random.uniform(-0.8, 0.8));
-                stamps[random.pick(names)](ctx, random.uniform(12, 28), random.selection.sample(theme.accents, 3), random.integer(0, 9));
-                ctx.restore();
+                const doodle = pixelIcon(random.pick(names), random.integer(12, 26), random.selection.sample(theme.accents, 3), random.integer(0, 9));
+                ctx.drawImage(doodle, x + random.integer(34, w - 60), y + random.integer(2, h - 70), doodle.width * 2, doodle.height * 2);
             }
             ctx.restore();
             for (let i = 0; i < 22; i++) rect(ctx, `hsl(${(i % 11) * 33}, 100%, ${i < 11 ? 35 : 65}%)`, x + 32 + (i % 11) * 9, y + h - 18 + Math.floor(i / 11) * 9, 8, 8);
@@ -351,16 +345,93 @@ export function makeDialog(theme: Theme, random: Random, date: string, [title, m
     });
 }
 
-export function makeHeadline(random: Random) {
-    const value = random.pick(HEADLINES);
-    const scale = random.pick([2, 2, 3]);
-    const [w, h] = [textWidth(value, true) * scale + 16, 7 * scale + 12];
-    const {canvas, ctx} = makeCanvas(w, h);
-    const [paper, ink] = random.pick([['#ffff00', '#000000'], ['#000000', '#ffffff'], ['#ff0000', '#ffffff'], ['#ffffff', '#000000']]);
-    rect(ctx, '#000000', 0, 0, w, h);
-    rect(ctx, paper, 1, 1, w - 2, h - 2);
-    ctx.translate(8, 6);
-    ctx.scale(scale, scale);
-    text(ctx, value, 0, 0, ink, {bold: true});
+const pattern = (ctx: Ctx, [x, y, w, h]: Box, random: Random, colors: string[]) => {
+    const [a, b] = random.selection.sample(colors, 2);
+    const kind = random.integer(0, 2);
+    rect(ctx, a, x, y, w, h);
+    for (let j = 0; j < h; j += 4) for (let i = 0; i < w; i += 4) if ([(i + j) % 16 < 8, (i / 8 + Math.floor(j / 8)) % 2 < 1, j % 16 < 8][kind]) rect(ctx, b, x + i, y + j, Math.min(4, w - i), Math.min(4, h - j));
+};
+
+/** Popup ads, news flashes and screen savers. This is where the loudest 90s graphics live. */
+export function makePopup(theme: Theme, random: Random) {
+    const kind = random.integer(0, 3);
+    if (kind === 0) {
+        const value = random.pick(HEADLINES);
+        const width = textWidth(value, true) * 2 + 20;
+        const [paper, ink] = random.pick([['#ffff00', '#000000'], ['#000000', '#ffffff'], ['#ff0000', '#ffffff'], ['#ffffff', '#cc0000']]);
+        return makeWindow(theme, 'NEWS FLASH - Webfarer', [width, 52], (ctx, [x, y, w, h]) => {
+            rect(ctx, paper, x, y, w, h - 13);
+            ctx.save();
+            ctx.translate(x + 10, y + 13);
+            ctx.scale(2, 2);
+            text(ctx, value, 0, 0, ink, {bold: true});
+            ctx.restore();
+            text(ctx, 'Live from 1/1/1900', x + 4, y + h - 9, '#000000');
+        });
+    }
+    if (kind === 1) {
+        const label = random.pick(BURSTS);
+        const star = snap({canvas: burst(random, label, 40, theme.accents)}, ['#000000', '#ffffff', ...theme.accents]);
+        const offer = random.pick(OFFERS);
+        return makeWindow(theme, 'Advertisement', [196, 92], (ctx, box) => {
+            const [x, y, w, h] = box;
+            pattern(ctx, box, random, theme.accents);
+            ctx.drawImage(star, x + 2, y + 3);
+            rect(ctx, '#000000', x + 90, y + 14, w - 96, 38);
+            rect(ctx, '#ffffff', x + 91, y + 15, w - 98, 36);
+            offer.forEach((line, i) => text(ctx, line, x + 90 + (w - 96) / 2, y + 22 + i * 13, i ? '#cc0000' : '#0000cc', {align: 'center', bold: true}));
+            button(ctx, theme, 'Click here', [x + 104, y + h - 26, 74, 17]);
+        });
+    }
+    const word = random.pick(WORDS);
+    const art = wordArt(random, word, Math.max(3, Math.min(7, Math.floor(210 / textWidth(word)))), theme.accents);
+    const isSaver = kind === 2;
+    return makeWindow(theme, isSaver ? 'Screen Saver Preview' : 'Fancy Text 97', [art.width + 20, art.height + 14], (ctx, box) => {
+        rect(ctx, isSaver ? '#000000' : '#ffffff', ...box);
+        if (isSaver) for (let i = 0; i < 60; i++) rect(ctx, '#ffffff', box[0] + random.uniform(box[2] - 1), box[1] + random.uniform(box[3] - 1), 1, 1);
+        ctx.drawImage(art, box[0] + 9, box[1] + 6);
+    });
+}
+
+const ITEMS = ['Programs', 'Documents', 'Settings', 'Find 1999', 'Undo Midnight', 'Help!', 'Run...', 'Run Away...', 'Suspend Belief', 'Shut Down (too late)'];
+
+/** A Begin menu or a right-click menu, with one row selected. */
+export function makeMenu(theme: Theme, random: Random) {
+    const isMain = random.chance(0.6);
+    const items = isMain ? ITEMS : random.selection.sample(['Open', 'Open With Tongs', 'Cut', 'Paste', 'Delete Century', 'Rename', 'Properties', 'Arrange Icons', 'Refresh', 'Panic'], 6);
+    const [left, row] = isMain ? [22, 19] : [4, 14];
+    const width = left + Math.max(...items.map(item => textWidth(item))) + 40;
+    const {canvas, ctx} = makeCanvas(width, items.length * row + 7);
+    bevel(ctx, theme, [0, 0, canvas.width, canvas.height]);
+    if (isMain) {
+        const gradient = ctx.createLinearGradient(0, canvas.height, 0, 0);
+        gradient.addColorStop(0, theme.title[0]);
+        gradient.addColorStop(1, theme.title[1]);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(3, 3, 17, canvas.height - 7);
+        ctx.save();
+        ctx.translate(8, canvas.height - 8);
+        ctx.rotate(-Math.PI / 2);
+        text(ctx, 'PORTHOLE 98', 0, 0, theme.titleInk, {bold: true});
+        ctx.restore();
+    }
+    const chosen = random.integer(0, items.length - 1);
+    items.forEach((item, i) => {
+        const y = 3 + i * row;
+        if (i === chosen) rect(ctx, theme.title[0], left - 1, y, width - left - 3, row);
+        text(ctx, item, left + 6, y + (row - 7) / 2, i === chosen ? theme.titleInk : '#000000');
+        if (i < 4 && isMain) text(ctx, '>', width - 14, y + (row - 7) / 2, i === chosen ? theme.titleInk : '#000000');
+    });
+    return canvas;
+}
+
+/** A strip of the fatal error screen. */
+export function makeBlueScreen(date: string) {
+    const {canvas, ctx} = makeCanvas(420, 116);
+    rect(ctx, '#0000cc', 0, 0, 420, 116);
+    rect(ctx, '#cccccc', 160, 12, 100, 12);
+    text(ctx, 'PORTHOLE 98', 210, 14, '#0000cc', {align: 'center', bold: true});
+    const lines = [`A fatal exception 1900 has occurred on ${date}.`, 'The current century will be terminated.', '', '*  Press any key to return to 1999.', '*  Press CTRL+ALT+DEL to hide under your desk.'];
+    lines.forEach((line, i) => text(ctx, line, 24, 36 + i * 13, '#ffffff'));
     return canvas;
 }
