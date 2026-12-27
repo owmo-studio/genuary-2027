@@ -44,8 +44,17 @@ A lens reverses what's under it, so the strips go in backwards. View 1 is the on
 
 The scene is built at the size of the print, so one unit in Blender is one inch. A flat plane stands for the surface of the paper. Anything in front of it will float out of the print, and anything behind it will sink in.
 
-1. **Slide the camera, don't turn it.** Turning it bends the scene differently in every view. All twelve cameras point straight ahead.
-2. **Shift the lens to compensate.** Each camera's lens is shifted back by as much as the camera moved, so all twelve frame exactly the same 6 × 4 in rectangle at the paper's surface. In Blender, `shift_x` is the camera's offset divided by the print's width, made negative.
+Each camera sees a pyramid of space, called its **frustum**. Normally it's symmetrical, with the camera pointing at the middle of the picture. Here each one is skewed to the side, which is called an **off-axis** or asymmetric frustum.
+
+![From above, two cameras turned inward have frames that cross in an X. Two off-axis cameras point straight ahead and share one flat frame](./graphics/frustums.svg)
+
+Turning the cameras inward looks like the obvious way to aim them all at the same thing, but each one then frames a differently tilted plane. The views only agree in the middle. Towards the sides, things shrink or grow from view to view and stop lining up vertically, which is hard on the eyes. Off-axis frustums all meet at one flat rectangle, and that rectangle is the paper.
+
+1. **Slide the camera, don't turn it.** All twelve point straight ahead, at right angles to the paper.
+2. **Skew the frustum with lens shift.** Shifting the lens by as much as the camera moved, the other way, brings the frame back to the same 6 × 4 in rectangle. In Blender:
+    - **Focal length:** sensor width × distance ÷ print width. Here that's 36 × 14 ÷ 6 = 84 mm.
+    - **Shift X:** −(camera offset ÷ print width). The first camera is 1.2 in to the left, so its shift is 0.2. The last one's is −0.2.
+    - **Shift Y** does the same job for cameras that move up and down. Still divide by the print's width, as long as the picture is wider than it is tall.
 3. **Travel about a sixth of the distance.** These cameras are 14 in away and cover 2.4 in from first to last. One [print studio's guide](https://parallaxprinting.squarespace.com/lenticular-3d-guide) suggests a sixth to a fifth. More gives stronger depth, but blurs whatever is far from the surface.
 4. **Space them evenly and number them from the left.** For lenses running side to side, move the camera up and down instead and start from the top.
 
@@ -55,11 +64,13 @@ Motion and flips are simpler: keep the camera still and change the scene. Leavin
 
 ### 3. Choose what sits on the paper
 
+The plane where the frustums meet is the **focal plane**. The renders put it at the front of the toolbox, but it can still be moved afterwards.
+
 ![The first and last views laid over each other, three times. The ruler lines up in the first, the pencil in the second and the magnifier in the third](./graphics/focal-plane.jpg)
 
 These are the first and last views laid over each other, with the focal plane set back, as rendered, and brought forward. Whatever lines up is on the focal plane. It looks as if it's right on the paper, and it's the sharpest part of the print. The more something doubles, the further it floats or sinks, and the softer it gets.
 
-The **Focal plane** slider moves it without rendering again. It slides each view sideways by a little more than the last, until a different depth lines up. The pictures are enlarged slightly so no edges show.
+The **Focal plane** slider moves it without rendering again. It slides each view sideways by a little more than the last, until a different depth lines up. That has the same effect as changing the lens shift, and works cleanly because the cameras weren't turned. The pictures are enlarged slightly so no edges show.
 
 Put the focal plane on whatever has to be sharp, such as a face or lettering. For the most depth overall, pick something in the middle, so the front and back double by about the same amount.
 
