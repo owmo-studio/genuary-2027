@@ -1,8 +1,9 @@
 ---
 libraries: []
+algorithmic: true
 ---
 
-It's New Year's Eve, 1999, and nobody turned the computer off. The desktop works for two and a half seconds. Then the date rolls over to a year that doesn't exist, and the late 90s erupt from the screen. Every refresh makes a new desktop and a new crash.
+It's New Year's Eve, 1999, and nobody turned the computer off. The desktop works for two and a half seconds. Then the date rolls over to a year that doesn't exist, and the late 90s erupt from the screen.
 
 ![The same desktop before midnight, just after it and in full chaos](./stages.png)
 

@@ -11,6 +11,8 @@ const writeups = defineCollection({
     schema: z.object({
         /** Libraries used on top of @owmo/engine. */
         libraries: z.array(z.string()).default([]),
+        /** Works that make something new on every refresh. The day's page tags them as algorithmic art. */
+        algorithmic: z.boolean().default(false),
     }),
 });
 

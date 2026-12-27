@@ -39,6 +39,7 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
     <article class="split frame">
         <aside>
             <h2>write-up</h2>
+            {writeup.data.algorithmic && <p class="tag">algorithmic art</p>}
             <dl class="facts">
                 <dt>Made with</dt>
                 <dd>{tools.map(tool => <code>{tool}</code>)}</dd>

@@ -316,6 +316,15 @@ a.row:hover .prompt {
     text-decoration-thickness: 1px;
 }
 
+.tag {
+    width: fit-content;
+    margin-top: 16px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: var(--mist);
+    font-size: 14px;
+    line-height: 1.2;
+}
 .facts {
     margin-top: 18px;
     font-size: 14px;
