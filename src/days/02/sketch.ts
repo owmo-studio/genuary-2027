@@ -106,5 +106,6 @@ export default defineSketch({
             destroy: () => crt.destroy(),
         });
     },
-    config: {css: 'canvas { cursor: none; }'},
+    // Extra steps let the crash keep its pace when frames are slow.
+    config: {css: 'canvas { cursor: none; }', maxFixedSteps: 12},
 });
