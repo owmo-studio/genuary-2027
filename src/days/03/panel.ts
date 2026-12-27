@@ -47,13 +47,16 @@ const choice = (name: string, items: [string, string][], label: string) =>
     `<div class="choice" role="radiogroup" aria-label="${label}">${items.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}"><span>${text}</span></label>`).join('')}</div>`;
 const groups = [...new Set(SHEETS.map(({group}) => group))];
 
+/** A ? that opens an explanation. The explanations sit outside the panel's scrolling part, so nothing cuts them off. */
+const ask = (id: string, about: string) => `<button type="button" class="ask" data-ask="${id}" aria-label="About ${about}" aria-expanded="false" aria-controls="tip-${id}">?</button>`;
+const tip = (id: string, html: string) => `<div class="tip" id="tip-${id}" role="note" hidden>${html}</div>`;
+
 const HTML = `
 <div class="panel">
     <div class="scroll">
         <section>
-            <h2>Images</h2>
+            <div class="head"><h2>Images</h2>${ask('images', 'choosing images')}</div>
             <label class="file main">Choose images<input id="files" type="file" accept="image/*" multiple></label>
-            <p class="note">Pick them all at once, or drop them here. They go in filename order, from the leftmost view to the rightmost.</p>
             <ul class="thumbs" id="thumbs"></ul>
             <p id="summary"></p>
             <p id="problem" class="problem" role="status"></p>
@@ -69,14 +72,20 @@ const HTML = `
         </section>
         <section>
             <h2>Lens sheet</h2>
-            <label>Sheet<select id="sheet">${groups.map(group => `<optgroup label="${group}">${options(SHEETS.filter(sheet => sheet.group === group).map(({id, name}) => ({value: id, name})))}</optgroup>`).join('')}<option value="custom">Another sheet</option></select></label>
+            <div class="field first"><label for="sheet">Sheet</label>${ask('sheet', 'this sheet')}<select id="sheet">${groups.map(group => `<optgroup label="${group}">${options(SHEETS.filter(sheet => sheet.group === group).map(({id, name}) => ({value: id, name})))}</optgroup>`).join('')}<option value="custom">Another sheet</option></select></div>
             <div class="row" id="custom" style="margin-top:12px">
                 <label>Lenses / inch<input id="lpi" type="number" min="5" max="250" step="any" inputmode="decimal"></label>
                 <label>Angle, degrees<input id="angle" type="number" min="10" max="90" step="any" inputmode="decimal"></label>
             </div>
             <canvas class="section" id="section" role="img" aria-label="Three lenses seen from the end, with a line from each eye to the strip it sees"></canvas>
             <p class="note eyes"><span>Left eye: view <b id="left-eye"></b></span><span>Right eye: view <b id="right-eye"></b></span></p>
-            <p class="note" id="sheet-note"></p>
+            <div class="field">Strips per inch${ask('spacing', 'strips per inch')} <output id="spacing"></output></div>
+            <div class="field">Pitch test${ask('test', 'the pitch test')}</div>
+            <div class="row test">
+                <button type="button" id="test">Save test page</button>
+                <input id="tested" type="number" min="5" max="250" step="any" inputmode="decimal" placeholder="Result" aria-label="Number of the matching band">
+            </div>
+            <p class="problem" id="tested-note" role="status"></p>
         </section>
         <section>
             <h2>Print</h2>
@@ -87,23 +96,13 @@ const HTML = `
                 <label>Unit<select id="unit"><option value="in">in</option><option value="mm">mm</option></select></label>
             </div>
             <div class="field">Shape${choice('shape', [['landscape', 'Landscape'], ['portrait', 'Portrait']], 'Shape')}</div>
-            <div class="field">Lenses run${choice('lenses', [['vertical', 'Up and down'], ['horizontal', 'Side to side']], 'Lenses run')}</div>
-            <p class="note" id="lens-note"></p>
+            <div class="field">Lenses run${ask('lenses', 'the direction of the lenses')}${choice('lenses', [['vertical', 'Up and down'], ['horizontal', 'Side to side']], 'Lenses run')}</div>
             <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
-            <label>Viewing distance <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></label>
-            <label id="shift-field">Depth <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></label>
-            <p id="shift-note">Moves a 3D scene in front of the print or behind it. What sits still looks sharpest.</p>
+            <div class="field"><label for="distance">Viewing distance</label>${ask('distance', 'viewing distance')} <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></div>
+            <div class="field" id="shift-field"><label for="shift">3D position</label>${ask('shift', '3D position')} <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></div>
             <label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>
             <label class="check"><input id="mirror" type="checkbox"><span>Mirror it, to print straight on the back of the sheet</span></label>
-        </section>
-        <section>
-            <h2>Pitch test</h2>
-            <p>Sheets are never exactly what the label says. Print this once for each sheet and printer, lay the sheet on it and look from your usual distance. Enter the number of the band that turns black or white all at once.</p>
-            <div class="row" style="margin-top:12px;align-items:end">
-                <label>Best band<input id="tested" type="number" min="5" max="250" step="any" inputmode="decimal"></label>
-                <button type="button" id="test">Save the test</button>
-            </div>
         </section>
     </div>
     <div class="export">
@@ -112,6 +111,32 @@ const HTML = `
     </div>
 </div>
 <div class="looks">${choice('look', [['finished', 'Finished'], ['close', 'Close-up'], ['print', 'Print only']], 'Preview')}</div>
+<p class="caption" id="caption" role="status" hidden></p>
+${tip('images', '<p>Pick them all at once, or drop them on the page. They go in filename order, from the leftmost view to the rightmost.</p>')}
+${tip('sheet', '<p id="sheet-note"></p>')}
+${tip('spacing', '<p id="spacing-note"></p>')}
+${tip('test', `<ol>
+    <li>Save the test page and print it at actual size.</li>
+    <li><span id="test-look"></span><div class="bands"><span><i></i>Match: all black or all white</span><span><i></i>No match: some of each</span></div></li>
+    <li>Type the number printed beside the band that matches. It’s used for this sheet until you clear it.</li>
+</ol>`)}
+${tip('lenses', '<p id="lens-note"></p>')}
+${tip('distance', `
+            <svg class="aid" aria-hidden="true">
+                <line id="sight-a" x1="0" y1="8" y2="28"/><line id="sight-b" x1="0" y1="48" y2="28"/>
+                <rect class="print" x="-2" y="6" width="4" height="44"/><text x="8" y="58">Print</text>
+                <svg id="viewer" y="28"><path d="M-11 0Q0 -11 11 0Q0 11 -11 0Z" fill="#fff" stroke="#262626" stroke-width="1.5"/><circle r="3.5" fill="#262626"/></svg>
+            </svg>
+            <p id="distance-note"></p>
+`)}
+${tip('shift', `
+                <svg class="aid" aria-hidden="true">
+                    <svg id="scene" y="28"><rect class="scene" x="-42" y="-17" width="84" height="34" rx="4"/><text x="-36" y="4">Scene</text></svg>
+                    <rect class="print" x="50%" y="6" width="4" height="44" transform="translate(-2)"/><text x="50%" y="58" dx="6">Print</text>
+                    <svg x="100%" y="28"><path d="M-11 0Q0 -11 11 0Q0 11 -11 0Z" fill="#fff" stroke="#262626" stroke-width="1.5"/><circle r="3.5" fill="#262626"/></svg>
+                </svg>
+                <p>For 3D pictures only. Slide it until the part that matters most stops looking doubled in the preview. That part will sit on the print, where it’s sharpest.</p>
+`)}
 <div class="drop" id="drop" hidden>Drop the images</div>`;
 
 /** The distance slider is even in proportion, so it's as easy to set 12 inches as 12 feet. */
@@ -129,9 +154,17 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
     const radios = (name: string) => [...root.querySelectorAll<HTMLInputElement>(`[name=${name}]`)];
 
     const saved = restore();
+    /** Takes the page's own listeners away with the panel. */
+    const gone = new AbortController();
+    const {signal} = gone;
     let views: View[] = [];
     let shift = 0;
     let look: Look = 'finished';
+    /** The sample that's open, if any. */
+    let sampleId = '';
+    /** The slider being moved, and when the preview can go back to normal. */
+    let slider: '' | 'distance' | 'shift' = '';
+    let until = 0;
     let selected = -1;
     let isBusy = false;
     let problem = '';
@@ -146,9 +179,11 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         const [short, long] = [saved.setup.width, saved.setup.height].sort((a, b) => a - b);
         return SIZES.find(({size}) => Math.abs(size[0] - short) < 0.005 && Math.abs(size[1] - long) < 0.005)?.id;
     }
+    /** Sliding the views only makes sense for 3D. It would shake a motion or a flip. */
+    const canShift = () => saved.setup.lenses === 'vertical' && views.length > 2 && sampleId !== 'motion';
     function setup(): Setup {
         const {lpi, angle, thickness, id, tested} = sheet();
-        return {...saved.setup, lpi, angle, thickness, tested: saved.tested[id] ?? tested ?? 0, shift: saved.setup.lenses === 'vertical' ? shift : 0};
+        return {...saved.setup, lpi, angle, thickness, tested: saved.tested[id] ?? tested ?? 0, shift: canShift() ? shift : 0};
     }
 
     const length = (inches: number) => (saved.unit === 'mm' ? `${Math.round(inches * 25.4)} mm` : `${+inches.toFixed(2)} in`);
@@ -170,7 +205,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('custom').hidden = saved.sheet !== 'custom';
         put('lpi', saved.custom.lpi);
         put('angle', saved.custom.angle);
-        $('sheet-note').textContent = current.group ? `${current.lpi} lenses per inch, ${current.angle}° viewing angle, ${(current.thickness * 25.4).toFixed(2)} mm thick. Made for ${current.goodFor}.` : '';
+        $('sheet-note').textContent = current.group ? `${current.lpi} lenses per inch, ${current.angle}° viewing angle, ${(current.thickness * 25.4).toFixed(2)} mm thick. Made for ${current.goodFor}.` : 'Enter the lenses per inch and viewing angle from the sheet’s label or its seller.';
         $('size').value = isCustomSize ? 'custom' : (sizeId() ?? 'custom');
         $('custom-size').hidden = !isCustomSize;
         const unit = saved.unit === 'mm' ? 25.4 : 1;
@@ -184,13 +219,33 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('lens-note').textContent = now.lenses === 'vertical' ? 'It changes as you turn it left and right. 3D needs this direction.' : 'It changes as you tip it up and down. Good for flips, but it can’t give depth.';
         $('dpi').value = String(now.dpi);
         put('distance', toSlider(now.distance));
+        const eye = `${toSlider(now.distance)}%`;
+        $('viewer').setAttribute('x', eye);
+        for (const id of ['sight-a', 'sight-b']) $(id).setAttribute('x2', eye);
+        $('distance-note').textContent = now.tested
+            ? 'This sheet already has a measured pitch, so the distance only changes the preview and the pitch test, not your print.'
+            : `Set this to how far away the print will be seen from, so its middle and edges line up. Try ${far(14)} for the hand, ${far(24)} for a desk and ${far(72)} for a wall.`;
         $('distance-out').textContent = far(now.distance);
         put('shift', shift * 100);
-        $('shift-out').textContent = `${shift > 0 ? '+' : ''}${(shift * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
-        $('shift-field').hidden = $('shift-note').hidden = now.lenses !== 'vertical' || views.length < 3;
+        $('shift-out').textContent = shift ? `${+Math.abs(shift * 100).toFixed(2)}% ${shift > 0 ? 'closer' : 'further back'}` : 'As made';
+        $('scene').setAttribute('x', `${50 + shift * 250}%`);
+        $('shift-field').hidden = !canShift();
+        $('caption').textContent = slider === 'shift'
+            ? 'The first and last views, overlaid. What looks single sits on the print. What looks double floats in front or sits behind.'
+            : `Seen from ${far(now.distance)}. The preview always looks from the distance you set, so the picture stays the same.`;
         $('marks').checked = now.marks;
         $('mirror').checked = now.mirror;
-        put('tested', strips.toFixed(2));
+        const own = saved.tested[saved.sheet];
+        $('spacing').textContent = `${strips.toFixed(2)}, ${own ? 'from your test' : now.tested ? 'measured by the seller' : 'estimate'}`;
+        $('spacing-note').textContent = own
+            ? `Your sheet is sold as ${now.lpi} lenses per inch, and this is the number that matched it.`
+            : now.tested
+              ? `The sheet is sold as ${now.lpi} lenses per inch, and the seller found that this number matches it. Your printer may differ slightly.`
+              : `One set of strips goes under each of the ${now.lpi} lenses in an inch. The strips are spaced slightly wider than the lenses to line up from ${far(now.distance)} away, so slightly fewer fit. Real sheets are rarely exactly ${now.lpi}, so test yours before a print that matters.`;
+        $('test-look').textContent = `Lay the sheet on it, ridges up and running up and down. Close one eye, look from ${far(now.distance)} away and tilt it slowly. One band should turn black, then white, all at once.`;
+        put('tested', own ?? '');
+        const typed = Number($('tested').value);
+        $('tested-note').textContent = typed && typed !== own ? `That isn’t close enough to ${now.lpi} to be from this sheet’s test.` : '';
 
         const {summary, problem: order} = describe(views);
         $('summary').textContent = loading ? 'Opening the images…' : summary;
@@ -268,6 +323,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         if (!result?.views.length) return update();
         for (const button of root.querySelectorAll<HTMLElement>('[data-sample]')) button.setAttribute('aria-pressed', String(button.dataset.sample === sample));
         shift = 0;
+        sampleId = sample;
         setViews(result.views);
     }
     const openFiles = (list: Iterable<File>) => {
@@ -344,22 +400,83 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         (thumbs.children[Math.min(views.length - 1, step && selected >= 0 ? selected : at)]?.firstElementChild as HTMLElement | undefined)?.focus();
     });
 
+    /** One explanation shows at a time. Hovering shows it for as long as the pointer stays, and pressing keeps it open. */
+    let asked: HTMLElement | undefined;
+    let isPinned = false;
+    let closing = 0;
+    function closeTip() {
+        clearTimeout(closing);
+        if (!asked) return;
+        asked.setAttribute('aria-expanded', 'false');
+        $(`tip-${asked.dataset.ask}`).hidden = true;
+        asked = undefined;
+        isPinned = false;
+    }
+    function openTip(button: HTMLElement) {
+        clearTimeout(closing);
+        if (asked === button) return;
+        closeTip();
+        asked = button;
+        button.setAttribute('aria-expanded', 'true');
+        const card = $<HTMLElement>(`tip-${button.dataset.ask}`);
+        card.hidden = false;
+        const {left, top, bottom} = button.getBoundingClientRect();
+        const {width, height} = card.getBoundingClientRect();
+        const below = bottom + 8;
+        card.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, left - 24))}px`;
+        card.style.top = `${Math.max(12, below + height > innerHeight - 12 ? Math.min(top - height - 8, innerHeight - height - 12) : below)}px`;
+    }
+    const askOf = (event: Event) => (event.target as Element).closest<HTMLElement>('.ask');
+    root.addEventListener('pointerover', event => {
+        if ((event as PointerEvent).pointerType !== 'mouse') return;
+        const button = askOf(event);
+        if (button && !isPinned) openTip(button);
+        else if (button === asked || (event.target as Element).closest('.tip')) clearTimeout(closing);
+    });
+    root.addEventListener('pointerout', event => {
+        if ((event as PointerEvent).pointerType !== 'mouse' || isPinned || !asked) return;
+        clearTimeout(closing);
+        closing = window.setTimeout(closeTip, 150);
+    });
+    root.addEventListener('click', event => {
+        const button = askOf(event);
+        if (!button) return;
+        if (isPinned && button === asked) return closeTip();
+        openTip(button);
+        isPinned = true;
+    });
+    // Anything else pressed, scrolled or typed puts it away.
+    const dismiss = (event: Event) => {
+        const path = event.composedPath() as Element[];
+        if (asked && !path.some(item => item === asked || item.classList?.contains('tip'))) closeTip();
+    };
+    // Escape also leaves the full window view, so the first press only closes the explanation.
+    const escape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || !asked) return;
+        event.stopImmediatePropagation();
+        closeTip();
+    };
+    addEventListener('pointerdown', dismiss, {capture: true, signal});
+    addEventListener('keydown', escape, {capture: true, signal});
+    addEventListener('resize', closeTip, {signal});
+    root.querySelector('.scroll')!.addEventListener('scroll', closeTip);
+
     // Drop files anywhere.
     let depthOfDrag = 0;
     const isFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
     addEventListener('dragenter', event => {
         if (isFiles(event) && ++depthOfDrag) $('drop').hidden = false;
-    });
+    }, {signal});
     addEventListener('dragleave', event => {
         if (isFiles(event) && --depthOfDrag <= 0) $('drop').hidden = true;
-    });
-    addEventListener('dragover', event => event.preventDefault());
+    }, {signal});
+    addEventListener('dragover', event => event.preventDefault(), {signal});
     addEventListener('drop', event => {
         event.preventDefault();
         depthOfDrag = 0;
         $('drop').hidden = true;
         openFiles(event.dataTransfer?.files ?? []);
-    });
+    }, {signal});
 
     const number = (id: string, low: number, high: number) => {
         const value = Number($(id).value);
@@ -374,8 +491,14 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         Object.assign(saved.setup, {width, height});
         change(true);
     };
+    /** Moving a slider steadies the preview to show what the slider does, and says so. */
+    const hold = (id: typeof slider, seconds = 3) => {
+        slider = id;
+        until = performance.now() + seconds * 1000;
+    };
     root.addEventListener('input', event => {
         const {id, name, value, checked} = event.target as HTMLInputElement;
+        if (id === 'distance' || id === 'shift') hold(id);
         const {width, height} = saved.setup;
         const isLandscape = width >= height;
         if (id === 'sheet') {
@@ -420,11 +543,13 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
     });
     // Double-click a slider, or its label, to put it back.
     root.addEventListener('dblclick', event => {
-        const slider = (event.target as Element).closest('label')?.querySelector<HTMLInputElement>('[type=range]');
-        if (!slider) return;
-        if (slider.id === 'distance') saved.setup.distance = sheet().distance;
+        if ((event.target as Element).closest('button')) return;
+        const range = (event.target as Element).closest('.field')?.querySelector<HTMLInputElement>('[type=range]');
+        if (!range) return;
+        if (range.id === 'distance') saved.setup.distance = sheet().distance;
         else shift = 0;
-        slider.blur();
+        range.blur();
+        hold(range.id as typeof slider);
         change();
     });
     // Show what was kept once a typed value is finished.
@@ -541,7 +666,17 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         ['left-eye', 'right-eye'].forEach((id, side) => ($(id).textContent = count < 2 ? '–' : String(seen[side] + 1)));
     }
 
+    /** The slider the preview should explain, until a few seconds after it stops moving or the print is picked up. */
+    function explaining(isHeld: boolean) {
+        if (slider && (isHeld || performance.now() > until)) slider = '';
+        if ($('caption').hidden !== !slider) {
+            $('caption').hidden = !slider;
+            root.querySelector<HTMLElement>('.looks')!.hidden = !!slider;
+        }
+        return slider;
+    }
+
     update();
     void openSample('depth');
-    return {setup, look: () => look, drawSection, destroy: () => (worker.terminate(), host.remove())};
+    return {setup, explaining, look: () => look, drawSection, destroy: () => (gone.abort(), worker.terminate(), host.remove())};
 }

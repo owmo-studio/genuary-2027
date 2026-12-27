@@ -29,6 +29,9 @@ export default defineSketch({
         let time = 0;
         let zoom = 0;
         let cover = 1;
+        /** How far the print has settled square-on, and how much of the first and last views' overlay shows, while a slider moves. */
+        let steady = 0;
+        let overlay = 0;
         let drawn = '';
         canvas.style.cursor = 'grab';
 
@@ -63,12 +66,17 @@ export default defineSketch({
                 }
                 const look = panel.look();
                 const quick = still ? 1 : ease;
+                const slider = panel.explaining(isHeld);
+                steady += ((slider ? 1 : 0) - steady) * quick;
+                overlay += ((slider === 'shift' ? 1 : 0) - overlay) * quick;
+                if (Math.abs(steady - Math.round(steady)) < 0.002) steady = Math.round(steady);
+                if (Math.abs(overlay - Math.round(overlay)) < 0.002) overlay = Math.round(overlay);
                 zoom += ((look === 'close' ? 1 : 0) - zoom) * quick;
                 cover += ((look === 'print' ? 0 : 1) - cover) * quick;
                 if (Math.abs(cover - Math.round(cover)) < 0.002) cover = Math.round(cover);
                 if (Math.abs(zoom - Math.round(zoom)) < 0.002) zoom = Math.round(zoom);
-                view.yaw = turn.yaw + yaw * sway;
-                view.pitch = turn.pitch + pitch * sway;
+                view.yaw = (turn.yaw + yaw * sway) * (1 - steady);
+                view.pitch = (turn.pitch + pitch * sway) * (1 - steady);
             },
             execute({resolution: {width, height, devicePixelRatio: dpr}}) {
                 const setup = panel.setup();
@@ -83,7 +91,7 @@ export default defineSketch({
                 const closest = Math.max(fit * 1.5, 15 * setup.lpi);
                 const scale = fit * (closest / fit) ** zoom;
 
-                const key = JSON.stringify([version, setup, width, height, scale.toFixed(3), cover, view.yaw.toFixed(5), view.pitch.toFixed(5)]);
+                const key = JSON.stringify([version, setup, width, height, scale.toFixed(3), cover, overlay, view.yaw.toFixed(5), view.pitch.toFixed(5)]);
                 if (key === drawn) return;
                 drawn = key;
                 preview.draw(setup, {
@@ -93,6 +101,7 @@ export default defineSketch({
                     yaw: view.yaw,
                     pitch: view.pitch,
                     reveal: cover,
+                    overlay,
                 });
                 const isVertical = setup.lenses === 'vertical';
                 const {distance} = setup;

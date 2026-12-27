@@ -26,6 +26,7 @@ uniform float uDots;        // Printed dots per inch
 uniform float uShift;
 uniform bool uAcross;       // Lenses run across the print
 uniform float uReveal;      // How much of the print the lens sheet covers, from the left
+uniform float uOverlay;     // Fades to the first and last views, one over the other
 out vec4 color;
 
 float box(vec2 p, vec2 r) {
@@ -125,6 +126,7 @@ void main() {
         ink = under(here, clamp(uPitch * px, uPitch / uDots, 1.), seen, dx, dy);
         ink *= .96;
     }
+    if (uOverlay > 0.) ink = mix(ink, (view(0, uv, dx, dy) + view(uCount - 1, uv, dx, dy)) * .5, uOverlay);
     // The sheet's own edge catches the light.
     float seam = abs(p.x - (uReveal - .5) * uSize.x * 1.02);
     if (uReveal > 0. && uReveal < 1.) ink = mix(ink, vec3(.95, 1., .98), smoothstep(px * 2., 0., seam - uThickness) * .7);
@@ -145,6 +147,7 @@ export interface Scene {
     yaw: number;
     pitch: number;
     reveal: number;
+    overlay: number;
 }
 
 export function makePreview(canvas: HTMLCanvasElement) {
@@ -198,7 +201,7 @@ export function makePreview(canvas: HTMLCanvasElement) {
             gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         },
-        draw(setup: Setup, {size, centre, scale, yaw, pitch, reveal}: Scene) {
+        draw(setup: Setup, {size, centre, scale, yaw, pitch, reveal, overlay}: Scene) {
             gl.viewport(0, 0, ...size);
             gl.uniform1i(at('uCount'), count);
             gl.uniform2f(at('uCanvas'), ...size);
@@ -220,6 +223,7 @@ export function makePreview(canvas: HTMLCanvasElement) {
             gl.uniform1f(at('uShift'), setup.shift);
             gl.uniform1i(at('uAcross'), Number(setup.lenses === 'horizontal'));
             gl.uniform1f(at('uReveal'), reveal);
+            gl.uniform1f(at('uOverlay'), overlay);
             if (count) gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
         destroy() {
