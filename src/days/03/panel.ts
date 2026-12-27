@@ -150,9 +150,12 @@ ${tip('paper', '<p>Optional. Pick the paper in your printer and the image become
 ${tip('marks', '<p id="marks-note"></p>')}
 <div class="drop" id="drop" hidden>Drop the images</div>`;
 
-/** The distance slider is even in proportion, so it's as easy to set 12 inches as 12 feet. */
-const toSlider = (inches: number) => (Math.log(inches / 8) / Math.log(30)) * 100;
-const fromSlider = (value: number) => Math.round(8 * 30 ** (value / 100));
+/** The distance slider only stops on round distances, close together up close and further apart from there. In inches. */
+const steps = (from: number, to: number, step: number) => Array.from({length: Math.round((to - from) / step) + 1}, (_, i) => from + i * step);
+const STOPS = {
+    in: [...steps(8, 24, 1), ...steps(26, 34, 2), ...steps(3, 10, 0.5).map(feet => feet * 12), ...steps(11, 20, 1).map(feet => feet * 12)],
+    mm: [...steps(20, 60, 2), ...steps(65, 95, 5), ...steps(100, 300, 10), ...steps(325, 600, 25)].map(cm => cm / 2.54),
+};
 
 export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
     const host = document.createElement('div');
@@ -211,9 +214,15 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
     };
     const paperName = () => PAPERS.find(({id}) => id === saved.paper)?.name.split(',')[0];
     const far = (inches: number) => {
-        if (saved.unit === 'mm') return inches < 39 ? `${Math.round(inches * 2.54)} cm` : `${(inches * 0.0254).toFixed(1)} m`;
+        if (saved.unit === 'mm') return inches < 39 ? `${Math.round(inches * 2.54)} cm` : `${+(inches * 0.0254).toFixed(2)} m`;
         return inches < 36 ? `${inches} in` : `${+(inches / 12).toFixed(1)} ft`;
     };
+    /** The stop nearest a distance. A sheet's own distance may sit between two metric ones, and stays exact until the slider moves. */
+    const stop = (inches: number) => {
+        const gaps = STOPS[saved.unit].map(at => Math.abs(at - inches));
+        return gaps.indexOf(Math.min(...gaps));
+    };
+    const near = (inches: number) => far(STOPS[saved.unit][stop(inches)]);
     const put = (id: string, value: string | number) => {
         // Leave a field alone while it's being typed in.
         if (root.activeElement !== $(id)) $(id).value = String(value);
@@ -242,13 +251,15 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('lens-note').textContent = now.lenses === 'vertical' ? 'It changes as you turn it left and right. 3D needs this direction.' : 'It changes as you tip it up and down. Good for flips. You can look over and under things, but both eyes see the same view, so it isn’t 3D when held still.';
         $('dpi').value = String(now.dpi);
         $('paper').value = saved.paper;
-        put('distance', toSlider(now.distance));
-        const eye = `${toSlider(now.distance)}%`;
+        const last = STOPS[saved.unit].length - 1;
+        $('distance').max = String(last);
+        put('distance', stop(now.distance));
+        const eye = `${(stop(now.distance) / last) * 100}%`;
         $('viewer').setAttribute('x', eye);
         for (const id of ['sight-a', 'sight-b']) $(id).setAttribute('x2', eye);
         $('distance-note').textContent = now.tested
             ? 'This sheet already has a measured pitch, so the distance only changes the preview and the pitch test, not your print.'
-            : `Set this to how far away the print will be seen from, so its middle and edges line up. Try ${far(14)} for the hand, ${far(24)} for a desk and ${far(72)} for a wall.`;
+            : `Set this to how far away the print will be seen from, so its middle and edges line up. Try ${near(14)} for the hand, ${near(24)} for a desk and ${near(72)} for a wall.`;
         $('distance-out').textContent = far(now.distance);
         // Bringing the focal plane closer means pushing the scene back through the print.
         put('shift', -shift * 100);
@@ -559,7 +570,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         } else if (name === 'look') look = value as Look;
         else if (id === 'dpi') saved.setup.dpi = Number(value);
         else if (id === 'paper') saved.paper = value;
-        else if (id === 'distance') saved.setup.distance = fromSlider(Number(value));
+        else if (id === 'distance') saved.setup.distance = STOPS[saved.unit][Number(value)];
         else if (id === 'shift') shift = -Number(value) / 100;
         else if (id === 'marks' || id === 'mirror') saved.setup[id] = checked;
         else if (id === 'tested') {
