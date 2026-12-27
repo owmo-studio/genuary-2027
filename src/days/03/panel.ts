@@ -75,7 +75,7 @@ const HTML = `
                 <label>Angle, degrees<input id="angle" type="number" min="10" max="90" step="any" inputmode="decimal"></label>
             </div>
             <canvas class="section" id="section" role="img" aria-label="Three lenses seen from the end, with a line from each eye to the strip it sees"></canvas>
-            <p class="note" id="seen"></p>
+            <p class="note eyes"><span>Left eye: view <b id="left-eye"></b></span><span>Right eye: view <b id="right-eye"></b></span></p>
             <p class="note" id="sheet-note"></p>
         </section>
         <section>
@@ -538,8 +538,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
             ctx.lineTo(cw / 2 + top * slant, 0);
             ctx.stroke();
         });
-        const [left, right] = seen.map(view => view + 1);
-        $('seen').textContent = count < 2 ? '' : left === right ? `Right now, both eyes see view ${left}.` : `Right now, your left eye sees view ${left} and your right eye sees view ${right}.`;
+        ['left-eye', 'right-eye'].forEach((id, side) => ($(id).textContent = count < 2 ? '–' : String(seen[side] + 1)));
     }
 
     update();
