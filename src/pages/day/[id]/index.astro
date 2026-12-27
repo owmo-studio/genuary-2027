@@ -24,7 +24,13 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
             <h1>{day.prompt}</h1>
             {day.detail && <p class="subtitle">{day.detail}</p>}
         </div>
-        <a class="button" href={day.sketchHref}>view full window</a>
+        <div class="actions">
+            <button class="button" type="button" id="refresh">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3.4h-3.4" /></svg>
+                new artwork
+            </button>
+            <a class="button quiet" href={day.sketchHref}>full window</a>
+        </div>
     </section>
 
     <article class="split frame">
@@ -40,3 +46,9 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
         <div class="prose"><Content /></div>
     </article>
 </Page>
+
+<script>
+    // Every load of the sketch draws a new seed, so reloading only the frame makes a new artwork.
+    const stage = document.querySelector<HTMLIFrameElement>('.stage')!;
+    document.querySelector('#refresh')!.addEventListener('click', () => stage.contentWindow!.location.reload());
+</script>

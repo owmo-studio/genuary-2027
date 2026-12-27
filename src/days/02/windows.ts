@@ -1,5 +1,5 @@
 import type {Random} from '@owmo/engine';
-import {BURSTS, DIALOGS, HEADLINES, OFFERS, WORDS, fill, garbage} from './copy';
+import {ADVICE, BURSTS, DIALOGS, EVIL, EVIL_BUTTONS, HEADLINES, OFFERS, WORDS, fill, garbage} from './copy';
 import {text, textWidth} from './font';
 import {burst, makeCanvas, pixelIcon, snap, stamps, wordArt, type Ctx} from './shapes';
 import type {Theme} from './themes';
@@ -324,8 +324,8 @@ function alertIcon(ctx: Ctx, kind: (typeof alerts)[number], x: number, y: number
     ctx.restore();
 }
 
-export function makeDialog(theme: Theme, random: Random, date: string, [title, message] = random.pick(DIALOGS)) {
-    const value = random.chance(0.12) ? garbage(random, 24) : fill(message, date);
+export function makeDialog(theme: Theme, random: Random, date: string, [title, message] = random.pick(DIALOGS), choices = [['OK'], ['OK', 'Cancel'], ['Abort', 'Retry', 'Fail'], ['Yes', 'YES'], ['Oh no']], face?: HTMLCanvasElement) {
+    const value = !face && random.chance(0.12) ? garbage(random, 24) : fill(message, date);
     // Wrap long messages on to a second line.
     const words = value.split(' ');
     const lines = [''];
@@ -335,9 +335,10 @@ export function makeDialog(theme: Theme, random: Random, date: string, [title, m
     }
     const width = Math.max(150, 62 + Math.max(...lines.map(line => textWidth(line))));
     const kind = random.pick(alerts);
-    const buttons = random.pick([['OK'], ['OK', 'Cancel'], ['Abort', 'Retry', 'Fail'], ['Yes', 'YES'], ['Oh no']]);
+    const buttons = random.pick(choices);
     return makeWindow(theme, title, [width, 66], (ctx, [x, y, w, h]) => {
-        alertIcon(ctx, kind, x + 22, y + 21);
+        if (face) ctx.drawImage(face, x + 6, y + 5);
+        else alertIcon(ctx, kind, x + 22, y + 21);
         lines.forEach((line, i) => text(ctx, line, x + 48, y + 17 - (lines.length - 1) * 5 + i * 11, '#000000'));
         const size = 44;
         const left = x + (w - buttons.length * (size + 5) + 5) / 2;
@@ -391,6 +392,37 @@ export function makePopup(theme: Theme, random: Random) {
         if (isSaver) for (let i = 0; i < 60; i++) rect(ctx, '#ffffff', box[0] + random.uniform(box[2] - 1), box[1] + random.uniform(box[3] - 1), 1, 1);
         ctx.drawImage(art, box[0] + 9, box[1] + 6);
     });
+}
+
+/** An error from the bug itself, which is having a lovely time. */
+export const makeEvilDialog = (theme: Theme, random: Random, date: string) => makeDialog(theme, random, date, random.pick(EVIL), EVIL_BUTTONS, pixelIcon('icon-evil', 32, theme.accents));
+
+/** A helpful floppy disk with a speech bubble. */
+export function makeHelper(random: Random) {
+    const lines = random.pick(ADVICE);
+    const width = Math.max(...lines.map(line => textWidth(line))) + 18;
+    const {canvas, ctx} = makeCanvas(Math.max(width, 110), 132);
+    rect(ctx, '#000000', 0, 0, width, 52);
+    rect(ctx, '#ffffcc', 1, 1, width - 2, 50);
+    for (let i = 0; i < 12; i++) {
+        rect(ctx, '#000000', 34 + i, 51 + i, 14 - i, 1);
+        rect(ctx, '#ffffcc', 35 + i, 50 + i, 12 - i, 1);
+    }
+    lines.forEach((line, i) => text(ctx, line, 9, 9 + i * 13, '#000000'));
+    ctx.drawImage(pixelIcon('icon-floppy', 34, ['#3366cc', '#ffcc00', '#ff3399']), 32, 62, 68, 68);
+    // The label is its face.
+    for (const x of [52, 72]) {
+        rect(ctx, '#000000', x - 1, 97, 10, 10);
+        rect(ctx, '#ffffff', x, 98, 8, 8);
+        rect(ctx, '#ff0000', x + 3, 101, 3, 4);
+    }
+    rect(ctx, '#000000', 50, 111, 34, 11);
+    for (let i = 0; i < 4; i++) {
+        rect(ctx, '#ffffff', 52 + i * 8, 112, 6, 3);
+        rect(ctx, '#ffffff', 54 + i * 8, 115, 2, 2);
+        rect(ctx, '#ffffff', 56 + i * 8, 118, 4, 3);
+    }
+    return canvas;
 }
 
 const ITEMS = ['Programs', 'Documents', 'Settings', 'Find 1999', 'Undo Midnight', 'Help!', 'Run...', 'Run Away...', 'Suspend Belief', 'Shut Down (too late)'];

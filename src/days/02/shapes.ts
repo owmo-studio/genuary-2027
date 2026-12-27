@@ -177,6 +177,25 @@ export const icons: Record<string, Symbol> = {
         ctx.strokeStyle = INK;
         ctx.stroke();
     },
+    /** The same smile, after the bug moves in. */
+    evil(ctx, r) {
+        for (const side of [-1, 1]) {
+            path(ctx, [side * 0.35, -0.7, side * 0.95, -1, side * 0.8, -0.3].map(n => n * r));
+            paint(ctx, '#ff0000', line(r));
+        }
+        circle(ctx, 0, r * 0.06, r * 0.86);
+        paint(ctx, '#ffff00', line(r));
+        for (const side of [-1, 1]) {
+            path(ctx, [side * 0.12, -0.2, side * 0.58, -0.45, side * 0.5, 0.02].map(n => n * r));
+            paint(ctx, '#ff0000', line(r));
+        }
+        path(ctx, [-0.62, 0.2, 0.62, 0.2, 0.4, 0.62, 0, 0.76, -0.4, 0.62].map(n => n * r));
+        paint(ctx, INK);
+        for (const x of [-0.45, -0.15, 0.15, 0.45]) {
+            path(ctx, [x - 0.13, 0.22, x + 0.13, 0.22, x, 0.48].map(n => n * r));
+            paint(ctx, '#ffffff');
+        }
+    },
     yinyang(ctx, r) {
         const R = r * 0.92;
         circle(ctx, 0, 0, R);

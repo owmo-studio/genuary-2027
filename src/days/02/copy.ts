@@ -30,6 +30,28 @@ export const DIALOGS: [title: string, message: string][] = [
     ['Tip of the Day', 'Buy canned food.'],
 ];
 
+/** The bug is delighted to meet you. */
+export const EVIL: [title: string, message: string][] = [
+    ['Hi! :)', 'I am the bug. I live here now!'],
+    ['Hi! :)', 'I can see you. You look great!'],
+    ['Have a Nice Day', 'It is the last one! Yay!'],
+    ['Yum', 'I ate your files. More please!'],
+    ['Buddy List', 'Y2K added you as a friend. Forever!'],
+    ['Good News', 'Nobody can hear the modem scream!'],
+    ['Party Invite', 'You are the pinata! RSVP: yes'],
+    ['Sleep Mode', 'I never sleep! Do you? :)'],
+    ['Please', 'Do not unplug me. I know where you sit!'],
+    ['Hug Request', 'Hold still! This only takes 100 years.'],
+];
+export const EVIL_BUTTONS = [['Yay!', 'Yay!!'], ['Obey :)'], ['Hug', 'Scream'], ['Yes', 'Also yes'], ['Smile']];
+export const EVIL_LABELS = ['HI! :)', 'I SEE U', 'FEED ME', 'SMILE!', 'OBEY :)', '6:66 AM', 'MINE NOW', 'PLAY W/ ME'];
+export const ADVICE = [
+    ['It looks like you are', 'trying to survive!', 'Want some help? :)'],
+    ['Tip: running is good', 'exercise! It will not', 'help, but have fun!'],
+    ['I deleted 1999 for you!', 'You are welcome!', 'What should go next?'],
+    ['Your screams were saved', 'as SCREAM.WAV!', 'Great job today!'],
+];
+
 export const HEADLINES = ['BANKS CLOSED UNTIL 1901', 'LIGHTS OUT WORLDWIDE', 'PHONES GO SILENT', 'IT IS 1900 AGAIN', 'ALL VCRS NOW BLINK 12:00', 'STOCK UP ON BATTERIES', 'THEY WARNED YOU', 'TRAFFIC LIGHTS GIVE UP'];
 
 export const WORDS = ['Y2K', '2000', '19100', 'ERROR', 'MILLENNIUM', 'WWW', 'RADICAL', 'OH NO', '00', 'CYBER', 'EXTREME', 'AS IF!', 'WHOA', '1900?', 'TURBO', 'GAME OVER'];

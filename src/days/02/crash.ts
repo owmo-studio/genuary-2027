@@ -1,17 +1,22 @@
 import type {Random} from '@owmo/engine';
-import {DATE_BUGS, HEADLINES, garbage} from './copy';
+import {DATE_BUGS, EVIL_LABELS, HEADLINES, garbage} from './copy';
 import {H, TASKBAR, W, makeIcon, type makeDesktop} from './desktop';
 import {text} from './font';
 import {makeCanvas, pixelIcon, stamps, type Ctx} from './shapes';
+import {SAVERS, makeSaver, type Saver} from './savers';
 import type {Theme} from './themes';
-import {BAR, makeBlueScreen, makeDialog, makeMenu, makePopup} from './windows';
+import {makeBlueScreen, makeDialog, makeEvilDialog, makeHelper, makeMenu, makePopup} from './windows';
 
 /** Steps before midnight, at 60 steps per second. */
 export const CALM = 150;
-/** Steps from midnight to full chaos. */
-const RAMP = 500;
+/** After midnight only the date is wrong for a moment. Then the glitches start. */
+const ONSET = 60;
+/** Steps from the first glitch to full chaos. */
+const RAMP = 330;
 /** The first error waits, so the wrong date has a moment to itself. */
-const FIRST_ERROR = 130;
+const FIRST_ERROR = 115;
+/** Steps from midnight until the crash stops adding to itself. */
+const SETTLED = ONSET + RAMP + 100;
 const CELL = 20;
 const COLUMNS = W / CELL;
 const ROWS = H / CELL;
@@ -21,13 +26,13 @@ const ROWS = H / CELL;
  * `from` is how far into the ramp it starts: small faults come first, and the loud ones wait.
  */
 const FAILURES = {
-    slips: {rate: 0.16, from: 0.12},
-    typos: {rate: 0.09, from: 0.13},
-    icons: {rate: 0.05, from: 0.2},
-    popups: {rate: 0.08, from: 0.3},
+    slips: {rate: 0.3, from: 0},
+    typos: {rate: 0.11, from: 0},
+    icons: {rate: 0.05, from: 0.14},
+    popups: {rate: 0.08, from: 0.24},
     menus: {rate: 0.03, from: 0.35},
     swarm: {rate: 0.05, from: 0.42},
-    blocks: {rate: 0.4, from: 0.45},
+    blocks: {rate: 0.4, from: 0.3},
     enlarged: {rate: 0.05, from: 0.5},
     garbage: {rate: 0.05, from: 0.5},
     binary: {rate: 0.07, from: 0.5},
@@ -72,6 +77,18 @@ export interface Fault {
     seed: number;
     life: number;
 }
+/** A patch of the wrecked desktop that repeats a small animation. */
+interface Loop {
+    kind: 'across' | 'down' | 'flicker' | 'colors' | 'binary' | 'face';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    /** Steps per frame, and the number of frames before it repeats. */
+    pace: number;
+    frames: number;
+    start: number;
+}
 export const FAULT_KINDS = 8;
 export const MAX_FAULTS = 10;
 
@@ -98,6 +115,9 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
     let storm = 0;
 
     const dialogs = Array.from({length: 12}, () => makeDialog(theme, art, date));
+    // Every so often, the bug introduces itself.
+    const evil = [...Array.from({length: 4}, () => makeEvilDialog(theme, art, date)), makeHelper(art)];
+    const face = pixelIcon('icon-evil', 32, theme.accents);
     const first = makeDialog(theme, art, date, ['Date/Time', `The date is now ${date}.`]);
     const popups = Array.from({length: 7}, () => makePopup(theme, art));
     const menus = Array.from({length: 3}, () => makeMenu(theme, art));
@@ -108,15 +128,44 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
         const variant = art.integer(0, 9);
         return {icon: makeIcon(theme, name, art.pick(labels), colors, variant), bitmap: pixelIcon(name, 32, colors, variant)};
     });
+    symbols.push({icon: makeIcon(theme, 'icon-evil', 'HI! :)'), bitmap: face});
+
+    // Screen savers open one at a time during the ramp and keep running. One of them is usually your new friend.
+    const show = random.fork('savers');
+    const others = show.selection.sample(SAVERS.filter(kind => kind !== 'friend'), 2);
+    const savers: {saver: Saver; x: number; y: number; from: number}[] = [];
+    for (const [i, kind] of show.selection.shuffle(show.chance(0.75) ? [...others, 'friend' as const] : others).entries()) {
+        const saver = makeSaver(kind, theme, show.fork(kind));
+        let best = {x: 0, y: 0};
+        let room = -Infinity;
+        for (let j = 0; j < 30; j++) {
+            const spot = {x: show.integer(70, W - saver.w - 4), y: show.integer(4, H - TASKBAR - saver.h - 4)};
+            const gap = Math.min(...savers.map(other => Math.max(Math.abs(other.x - spot.x) - 180, Math.abs(other.y - spot.y) - 140)), 0);
+            if (gap > room) [best, room] = [spot, gap];
+        }
+        savers.push({saver, ...best, from: 0.34 + i * 0.22});
+    }
+    /** Where the mouse is, for anything that likes to watch it. */
+    let look: {x: number; y: number} | undefined;
 
     const runners: Runner[] = [];
     const pipes: Pipe[] = [];
     const rain: Column[] = [];
     const faults: Fault[] = [];
+    let loops: Loop[] = [];
 
-    const progress = () => Math.min(1, Math.max(0, (step - CALM) / RAMP));
+    const progress = () => Math.min(1, Math.max(0, (step - CALM - ONSET) / RAMP));
+
+    /** 8 px cells where a visitor has torn through the running screen savers. */
+    const torn = new Uint8Array((W / 8) * (H / 8));
+    const tear = (x: number, y: number, w: number, h: number, value = 1) => {
+        for (let j = Math.max(0, Math.floor(y / 8)); j < Math.min(H / 8, (y + h) / 8); j++) torn.fill(value, j * (W / 8) + Math.max(0, Math.min(W / 8, Math.floor(x / 8))), j * (W / 8) + Math.max(0, Math.min(W / 8, Math.ceil((x + w) / 8))));
+    };
+    const layer = makeCanvas(W, H);
 
     const mark = (x: number, y: number, w: number, h: number, value = 1) => {
+        // Once the crash has settled, anything new came from the visitor, so it lands on top of the savers.
+        if (step >= CALM + SETTLED || !value) tear(x, y, w, h, value);
         const x1 = Math.min(COLUMNS, Math.ceil((x + w) / CELL - 0.4));
         const y1 = Math.min(ROWS, Math.ceil((y + h) / CELL - 0.4));
         for (let j = Math.max(0, Math.floor(y / CELL + 0.4)); j < y1; j++) for (let i = Math.max(0, Math.floor(x / CELL + 0.4)); i < x1; i++) damage[j * COLUMNS + i] = value;
@@ -134,11 +183,11 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
     }
 
     const strike: Record<Failure, () => void> = {
-        /** A few pixels copied to the wrong address. */
+        /** A strip of pixels copied to the wrong address. */
         slips() {
-            const [w, h] = [sim.integer(1, 6) * 8, sim.integer(1, 10)];
+            const [w, h] = [sim.integer(3, 16) * 8, sim.integer(3, 26)];
             const [x, y] = [sim.integer(0, W - w), sim.integer(0, H - h)];
-            ctx.drawImage(wreck.canvas, x, y, w, h, x + sim.integer(-3, 3) * 8, y + sim.integer(-1, 1) * 4, w, h);
+            ctx.drawImage(wreck.canvas, x, y, w, h, x + sim.pick([-1, 1]) * sim.integer(1, 5) * 8, y + sim.integer(-2, 2) * 4, w, h);
         },
         /** Text on the interface goes bad: a title bar, an icon label or the clock. */
         typos() {
@@ -146,7 +195,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             const length = sim.integer(3, 5 + Math.round(progress() * 16));
             const [x, y] = target ? [target.x + 5 + sim.integer(0, 5) * 8, target.y + 4] : sim.chance(0.4) ? [W - 140 + sim.integer(0, 6) * 8, H - TASKBAR + 8] : [10 + sim.integer(0, 2) * 8, 46 + sim.integer(0, 5) * 66];
             ctx.fillStyle = target || y < H - TASKBAR ? theme.title[0] : theme.face;
-            const value = garbage(sim, length);
+            const value = sim.chance(0.2) ? sim.pick(EVIL_LABELS) : garbage(sim, length);
             ctx.fillRect(x, y, length * 6, 11);
             text(ctx, value, x + 1, y + 2, target || y < H - TASKBAR ? '#ffffff' : '#000000', {max: length * 6 + 12});
         },
@@ -158,7 +207,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             for (let i = 0; i < sim.integer(1, 2 + Math.round(progress() * 6)); i++) stamp(icon, 4 + (column + dx * i) * 66, 10 + (row + dy * i) * 66);
         },
         popups() {
-            const sprite = sim.pick(popups);
+            const sprite = sim.chance(0.22) ? sim.pick(evil) : sim.pick(popups);
             stamp(sprite, ...anywhere(sprite));
         },
         menus() {
@@ -300,12 +349,12 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
     function advanceFaults() {
         for (let i = faults.length - 1; i >= 0; i--) if (--faults[i].life < 0) faults.splice(i, 1);
         const level = progress();
-        if (level < 0.12) return;
+        if (step < CALM + ONSET) return;
         storm--;
-        if (storm < -50 && gpu.chance(0.004 + level * 0.016)) storm = gpu.integer(12, Math.round(30 + level * 80));
-        const chance = storm > 0 ? 0.05 + level * 0.16 : 0.003 + level * 0.012;
+        if (storm < -50 && gpu.chance(0.02)) storm = gpu.integer(12, Math.round(30 + level * 80));
+        const chance = storm > 0 ? 0.1 + level * 0.12 : 0.006 + level * 0.01;
         if (faults.length >= MAX_FAULTS || !gpu.chance(chance)) return;
-        const reach = 0.12 + level * 0.88;
+        const reach = 0.38 + level * 0.62;
         const w = Math.ceil((gpu.distribution.power(16, 400, 1.6) * reach) / 16) * 16;
         const h = Math.ceil((gpu.distribution.power(8, 220, 1.8) * reach) / 8) * 8;
         faults.push({
@@ -328,6 +377,68 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             : {x: sim.integer(0, 24) * CELL, y: sim.integer(0, 18) * CELL, w: sim.integer(5, 12) * CELL, h: sim.integer(4, 9) * CELL};
         ctx.drawImage(desktop.canvas, target.x, target.y, target.w, target.h, target.x, target.y, target.w, target.h);
         mark(target.x, target.y, target.w, target.h, 0);
+    }
+
+    /** Picks the patches that keep moving once the crash has settled. */
+    function settle() {
+        const pick = random.fork('loops');
+        pipes.length = rain.length = 0;
+        const kinds: Loop['kind'][] = ['across', 'across', 'down', 'down', 'flicker', 'flicker', 'colors', 'colors', 'colors', ...Array<Loop['kind']>(strength.binary ? 9 : 4).fill('binary'), 'face'];
+        loops = kinds.map(kind => {
+            const isBinary = kind === 'binary';
+            // A large face surfaces in the wreckage for a moment, then sinks back.
+            if (kind === 'face') return {kind, x: pick.integer(8, 40) * 8, y: pick.integer(2, 20) * 8, w: 256, h: 256, pace: 9, frames: 64, start: step + 200};
+            const w = isBinary ? 8 : pick.integer(kind === 'across' ? 10 : 3, kind === 'across' ? 24 : 12) * 16;
+            const h = isBinary ? pick.integer(8, 34) * 9 : pick.integer(2, kind === 'across' ? 5 : 14) * 8;
+            return {
+                kind,
+                x: pick.integer(0, (W - w) / 8) * 8,
+                y: pick.integer(0, Math.floor((H - TASKBAR - h) / 8)) * 8,
+                w,
+                h,
+                pace: kind === 'flicker' ? pick.integer(26, 60) : pick.integer(3, 9),
+                frames: isBinary ? 24 : kind === 'colors' ? 6 : kind === 'flicker' ? 5 : (kind === 'across' ? w : h) / 8,
+                start: step + pick.integer(0, 80),
+            };
+        });
+    }
+
+    /** Draws the loops over the desktop without changing it, so they repeat exactly and never pile up. */
+    function drawLoops(target: Ctx) {
+        for (const {kind, x, y, w, h, pace, frames, start} of loops) {
+            if (step < start) continue;
+            const frame = Math.floor((step - start) / pace) % frames;
+            if (kind === 'across') {
+                const cut = frame * 8;
+                if (cut < w) target.drawImage(wreck.canvas, x + cut, y, w - cut, h, x, y, w - cut, h);
+                if (cut) target.drawImage(wreck.canvas, x, y, cut, h, x + w - cut, y, cut, h);
+            } else if (kind === 'down') {
+                const cut = frame * 8;
+                if (cut < h) target.drawImage(wreck.canvas, x, y, w, h - cut, x, y + cut, w, h - cut);
+                if (cut) target.drawImage(wreck.canvas, x, y + h - cut, w, cut, x, y, w, cut);
+            } else if (kind === 'flicker') {
+                // The system manages to draw the real desktop here, then loses it again.
+                if (frame === 1 || frame === 3) target.drawImage(desktop.canvas, x, y, w, h, x, y, w, h);
+            } else if (kind === 'face') {
+                if (frame > 5) continue;
+                target.globalCompositeOperation = 'difference';
+                for (let j = 0; j < 16; j++) target.drawImage(face, 0, j * 2, 32, 2, x + ((j * 7 + frame * 5) % 5 - 2) * 8, y + j * 16, w, 16);
+                target.globalCompositeOperation = 'source-over';
+            } else if (kind === 'colors') {
+                target.globalCompositeOperation = 'difference';
+                target.fillStyle = ['#000000', '#330066', '#660099', '#990066', '#663300', '#003366'][frame];
+                target.fillRect(x, y, w, h);
+                target.globalCompositeOperation = 'source-over';
+            } else {
+                const rows = h / 9;
+                target.fillStyle = '#000000';
+                target.fillRect(x, y, w, h);
+                for (let j = 0; j < rows; j++) {
+                    const n = (j - frame + frames) % frames;
+                    text(target, '011019'[(n * 7 + x) % 6], x + 1, y + 1 + j * 9, n === 0 ? '#ffffff' : n % 5 === 2 ? theme.accents[1] : '#33ff33');
+                }
+            }
+        }
     }
 
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -356,12 +467,13 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             if (since === FIRST_ERROR) stamp(first, (W - first.width) * plan.uniform(0.35, 0.65), (H - first.height) * plan.uniform(0.35, 0.6));
 
             const level = progress();
-            // The last stretch of the ramp is the worst of it. Afterwards it settles into a churn that never stops.
-            const force = since > RAMP + 100 ? 0.4 : level > 0.75 ? 2.2 : 1;
+            if (since === SETTLED) settle();
+            // The last stretch of the ramp is the worst of it. After that, nothing new appears unless someone touches it.
+            const force = since >= SETTLED ? 0 : level > 0.75 ? 2.2 : 1;
             for (const name of NAMES) {
                 const {rate, from} = FAILURES[name];
-                if (level < from) continue;
-                const eased = from ? ((level - from) / (1 - from)) ** 1.3 * 0.92 + 0.08 : level;
+                if (!force || since < ONSET || level < from) continue;
+                const eased = from ? ((level - from) / (1 - from)) ** 1.3 * 0.92 + 0.08 : 0.4 + level * 0.6;
                 let chance = rate * strength[name] * eased * force;
                 while (chance > 0 && sim.chance(Math.min(1, chance))) {
                     strike[name]();
@@ -379,17 +491,36 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             if (step < CALM) return;
             if (sim.chance(0.5)) swarm(x - 70, y - 40);
             else {
-                const sprite = sim.pick([...popups, ...menus]);
+                const sprite = sim.pick([...popups, ...evil, ...menus]);
                 stamp(sprite, x - sprite.width / 2, y - 20);
             }
+            // A few more things break along with it.
+            const active = NAMES.filter(name => strength[name] && FAILURES[name].from < Math.max(0.3, progress()));
+            for (let i = 0; i < 3; i++) strike[sim.pick(active)]();
             storm = Math.max(storm, 20);
         },
-        /** Drags a window across the screen, leaving its trail behind. */
-        drag(x: number, y: number) {
-            if (step >= CALM) stamp(dialogs[0], x - dialogs[0].width / 2, y - BAR / 2);
+        lookAt(point: {x: number; y: number} | undefined) {
+            look = point;
+        },
+        /** Lets the mouse damage the desktop too. */
+        scar: {
+            ctx,
+            mark(x: number, y: number, w: number, h: number) {
+                mark(x, y, w, h);
+                tear(x, y, w, h);
+            },
+        },
+        date,
+        get isGlitching() {
+            return step > CALM + ONSET;
         },
         draw(target: Ctx) {
             target.drawImage(wreck.canvas, 0, 0);
+            layer.ctx.clearRect(0, 0, W, H);
+            for (const {saver, x, y, from} of savers) if (progress() >= from) saver.draw(layer.ctx, x, y, step, look && {x: look.x - x - 4, y: look.y - y - 20});
+            torn.forEach((isTorn, i) => isTorn && layer.ctx.clearRect((i % (W / 8)) * 8, Math.floor(i / (W / 8)) * 8, 8, 8));
+            target.drawImage(layer.canvas, 0, 0);
+            drawLoops(target);
         },
     };
 }

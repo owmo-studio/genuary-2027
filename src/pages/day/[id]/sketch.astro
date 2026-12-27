@@ -15,6 +15,49 @@ const {day} = Astro.props;
             html {
                 background: #102211;
             }
+            /* Only shown in the full window. Inside the day's page, the page has its own buttons. */
+            .controls {
+                position: fixed;
+                z-index: 1;
+                top: max(12px, env(safe-area-inset-top));
+                right: max(12px, env(safe-area-inset-right));
+                display: flex;
+                gap: 8px;
+                /* The engine gives every element a black background and full height. */
+                height: auto;
+                background: none;
+                overflow: visible;
+            }
+            .controls[hidden] {
+                display: none;
+            }
+            .controls > * {
+                display: grid;
+                place-items: center;
+                width: 44px;
+                height: 44px;
+                padding: 0;
+                border: 0;
+                border-radius: 5px;
+                background: #f3f3f3;
+                color: #262626;
+                cursor: pointer;
+            }
+            .controls > :hover {
+                background: #e2e2e2;
+            }
+            .controls > :focus-visible {
+                outline: 2px solid #e07904;
+                outline-offset: 2px;
+            }
+            .controls svg {
+                width: 18px;
+                height: 18px;
+                background: none;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.75;
+            }
             .error {
                 margin: 24px;
                 color: #f5e5c8;
@@ -23,6 +66,26 @@ const {day} = Astro.props;
         </style>
     </head>
     <body data-source={day.source}>
+        <nav class="controls" aria-label="Artwork" hidden>
+            <button type="button" aria-label="New artwork" title="New artwork">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3.4h-3.4" /></svg>
+            </button>
+            <a href={day.href} aria-label="Exit full window" title="Exit full window (Esc)">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+            </a>
+        </nav>
+        <script>
+            const controls = document.querySelector<HTMLElement>('.controls')!;
+            if (self === top) {
+                controls.hidden = false;
+                controls.querySelector('button')!.addEventListener('click', () => location.reload());
+                addEventListener('keydown', ({key}) => {
+                    if (key === 'Escape') controls.querySelector('a')!.click();
+                });
+                // The buttons sit over the artwork, so keep their clicks out of it.
+                for (const type of ['pointerdown', 'pointerup', 'click']) controls.addEventListener(type, event => event.stopPropagation());
+            }
+        </script>
         <script>
             import {runSketch, type Sketch} from '../../../lib/sketch';
 
