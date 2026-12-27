@@ -7,7 +7,7 @@ interface Strip {
     along: number;
 }
 
-export type Job = {kind: 'print'; setup: Setup; views: Blob[]} | {kind: 'test'; setup: Setup};
+export type Job = {kind: 'print'; setup: Setup; sizes: string; views: Blob[]} | {kind: 'test'; setup: Setup};
 export type Reply = {done: number} | {file: Blob; width: number; height: number} | {error: string};
 
 /** The print seen as lenses side by side: `across` them, then `along` them. */
@@ -67,7 +67,7 @@ async function reduce(blob: Blob, view: number, views: number, setup: Setup): Pr
 }
 
 /** Weaves the views together at the printer's own resolution. */
-export async function interlace(setup: Setup, sources: Blob[], progress: (done: number) => void) {
+export async function interlace(setup: Setup, sizes: string, sources: Blob[], progress: (done: number) => void) {
     const strips: Strip[] = [];
     for (const [i, source] of sources.entries()) {
         strips.push(await reduce(source, i, sources.length, setup));
@@ -88,6 +88,21 @@ export async function interlace(setup: Setup, sources: Blob[], progress: (done: 
     const hair = Math.max(1, Math.round(dpi / 150));
     const isMark = (at: number, size: number) => Math.abs(at - trim) < hair / 2 || Math.abs(at - (size - trim)) < hair / 2;
 
+    // The sizes go in the bottom margin, between the cut marks, so the picture stays clear.
+    const text = new OffscreenCanvas(Math.max(1, width - trim * 2 - margin), Math.max(1, margin));
+    const words = text.getContext('2d')!;
+    words.fillStyle = '#fff';
+    words.fillRect(0, 0, text.width, text.height);
+    words.fillStyle = '#000';
+    words.textAlign = 'center';
+    words.textBaseline = 'middle';
+    const font = (px: number) => (words.font = `${px}px Arial, Helvetica, sans-serif`);
+    font(margin * 0.42);
+    font(margin * 0.42 * Math.min(1, text.width / words.measureText(sizes).width));
+    words.fillText(sizes, text.width / 2, text.height * 0.55);
+    const written = words.getImageData(0, 0, text.width, text.height).data;
+    const textX = Math.round((width - text.width) / 2);
+
     const fill = (row: Uint8Array, y: number) => {
         const inY = y >= margin && y < height - margin;
         for (let x = 0; x < width; x++) {
@@ -95,7 +110,10 @@ export async function interlace(setup: Setup, sources: Blob[], progress: (done: 
             const inX = x >= margin && x < width - margin;
             if (!inX || !inY) {
                 const isInk = (!inX && !inY) ? false : inX ? isMark(x, width) && (y < margin * 0.8 || y >= height - margin * 0.8) : isMark(y, height) && (x < margin * 0.8 || x >= width - margin * 0.8);
-                row[o] = row[o + 1] = row[o + 2] = isInk ? 0 : 255;
+                const isText = y >= height - margin && x >= textX && x < textX + text.width;
+                // Read from the file's own left, so the words stay readable when the picture is mirrored.
+                const across = setup.mirror ? text.width - 1 - (x - textX) : x - textX;
+                row[o] = row[o + 1] = row[o + 2] = isInk ? 0 : isText ? written[((y - height + margin) * text.width + across) * 4] : 255;
                 continue;
             }
             const [a, b] = isVertical ? [x, y] : [y, x];

@@ -1,4 +1,4 @@
-import {depth, dotsPerLens, pixels, printPitch, viewAt, type Setup} from './optics';
+import {BLEED, MARGIN, depth, dotsPerLens, pixels, printPitch, viewAt, type Setup} from './optics';
 import type {Job, Reply} from './interlace';
 import css from './panel.css?inline';
 import {RESOLUTIONS, SHEETS, SIZES, type Sheet} from './sheets';
@@ -103,7 +103,8 @@ const HTML = `
             <h2>Print</h2>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
             <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
-            <label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>
+            <div class="checks"><label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>${ask('marks', 'bleed and cut marks')}</div>
+            <p id="marks-size"></p>
             <label class="check"><input id="mirror" type="checkbox"><span>Mirror it, to print straight on the back of the sheet</span></label>
         </section>
     </div>
@@ -139,6 +140,7 @@ ${tip('shift', `
                 </svg>
                 <p>For 3D pictures only. This picks which part of the scene sits right on the print, where it’s sharpest. Anything nearer floats in front, and anything further sits behind. Slide it until the part that matters most stops looking doubled in the preview.</p>
 `)}
+${tip('marks', '<p id="marks-note"></p>')}
 <div class="drop" id="drop" hidden>Drop the images</div>`;
 
 /** The distance slider is even in proportion, so it's as easy to set 12 inches as 12 feet. */
@@ -188,7 +190,13 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         return {...saved.setup, lpi, angle, thickness, tested: saved.tested[id] ?? tested ?? 0, shift: canShift() ? shift : 0};
     }
 
-    const length = (inches: number) => (saved.unit === 'mm' ? `${Math.round(inches * 25.4)} mm` : `${+inches.toFixed(2)} in`);
+    /** Sizes people have to type into a print dialog, so they're never rounded further than a printer can place a dot. */
+    const measure = (inches: number) => (saved.unit === 'mm' ? +(inches * 25.4).toFixed(1) : +inches.toFixed(3));
+    const by = (width: number, height: number, cross = ' × ', gap = ' ') => `${measure(width)}${cross}${measure(height)}${gap}${saved.unit}`;
+    const fileSize = (now: Setup) => {
+        const {width, height} = pixels(now);
+        return [width / now.dpi, height / now.dpi] as const;
+    };
     const far = (inches: number) => {
         if (saved.unit === 'mm') return inches < 39 ? `${Math.round(inches * 2.54)} cm` : `${(inches * 0.0254).toFixed(1)} m`;
         return inches < 36 ? `${inches} in` : `${+(inches / 12).toFixed(1)} ft`;
@@ -237,6 +245,10 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
             ? 'The first and last views, overlaid. What looks single is on the focal plane, right on the print. What looks double floats in front or sits behind.'
             : `Seen from ${far(now.distance)}. The preview always looks from the distance you set, so the picture stays the same.`;
         $('marks').checked = now.marks;
+        const whole = by(...fileSize({...now, marks: true}));
+        $('marks-size').hidden = !now.marks;
+        $('marks-size').textContent = `Print the image at exactly ${whole}. It cuts to ${by(now.width, now.height)}. Both sizes are printed in its margin.`;
+        $('marks-note').textContent = `The marks sit outside the size you chose, so nothing is lost from it. Each side gains ${measure(BLEED)} ${saved.unit} of extra picture and ${measure(MARGIN)} ${saved.unit} of white for the marks. Use paper bigger than ${whole}, with scaling off. If your sheet is already cut to size, leave this off or trim the print before you stick it down.`;
         $('mirror').checked = now.mirror;
         const own = saved.tested[saved.sheet];
         $('spacing-note').textContent = `One set of strips goes under each lens. ${
@@ -267,7 +279,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         $('fits').classList.toggle('problem', isTight);
         $('fits').innerHTML = isTight
             ? `Only ${dots.toFixed(1)} printed dots fit under each lens, so ${views.length} views will blend. Use up to ${Math.max(2, Math.floor(dots))}, or a finer printer setting.`
-            : `<strong>${length(width / now.dpi)} × ${length(height / now.dpi)}</strong>, ${width} × ${height} pixels. ${dots.toFixed(1)} dots under each lens.`;
+            : `Exactly <strong>${by(...fileSize(now))}</strong>, ${width} × ${height} pixels. ${dots.toFixed(1)} dots under each lens.`;
         if (!isBusy) {
             $<HTMLButtonElement>('export').disabled = views.length < 2;
             $('export').querySelector('span')!.textContent = 'Export for printing';
@@ -585,13 +597,15 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         };
         worker.postMessage(job);
     }
-    const label = ({width, height, dpi}: Setup) => (saved.unit === 'mm' ? `${Math.round(width * 25.4)}x${Math.round(height * 25.4)}mm` : `${+width.toFixed(2)}x${+height.toFixed(2)}in`) + `_${dpi}dpi`;
+    /** The file's name starts with the size to print it at. */
+    const label = (now: Setup) => `${by(...fileSize(now), 'x', '')}${now.marks ? `_cuts-to-${by(now.width, now.height, 'x', '')}` : ''}_${now.dpi}dpi`;
     $('export').addEventListener('click', () => {
         const now = setup();
-        run({kind: 'print', setup: now, views: views.map(({blob}) => blob)}, `lenticular_${label(now)}_${now.lpi}lpi_${views.length}views.png`);
+        const sizes = `Print this image at exactly ${by(...fileSize(now))}. Cuts to ${by(now.width, now.height)}.`;
+        run({kind: 'print', setup: now, sizes, views: views.map(({blob}) => blob)}, `lenticular_${label(now)}_${now.lpi}lpi_${views.length}views.png`);
     });
     $('test').addEventListener('click', () => {
-        const now = setup();
+        const now = {...setup(), marks: false};
         run({kind: 'test', setup: now}, `pitch-test_${label(now)}_${now.lpi}lpi.png`);
     });
 

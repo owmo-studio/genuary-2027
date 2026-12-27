@@ -13,7 +13,7 @@ A lenticular print hides several pictures under a sheet of tiny lenses, so it mo
 - **Sheets:** fifteen real sheets from four suppliers, from 20 to 100 lenses per inch, or your own numbers.
 - **Preview:** turn the print by hand, zoom in on the lenses, or take the lens sheet off to see the woven print underneath.
 - **Eyes:** a cutaway shows which view each eye is seeing.
-- **Export:** a PNG at the printer's own resolution that opens at its true size, with optional bleed and cut marks.
+- **Export:** a PNG at the printer's own resolution that opens at its true size, with optional bleed and cut marks. The size to print it at is in the file name, and in the margin beside the marks.
 - **Pitch test:** a page of test bands that finds what your sheet really measures.
 
 ### Samples to print
