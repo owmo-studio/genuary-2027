@@ -3,186 +3,345 @@
     "day": 1,
     "prompt": "No AI could do this",
     "detail": null,
-    "credit": "Matthijs Keuper"
+    "credits": [
+      {
+        "name": "Matthijs Keuper",
+        "href": "https://codeandwood.art/"
+      }
+    ]
   },
   {
     "day": 2,
     "prompt": "Y2K",
     "detail": null,
-    "credit": "steviep"
+    "credits": [
+      {
+        "name": "steviep",
+        "href": "https://twitter.com/steviepxyz"
+      }
+    ]
   },
   {
     "day": 3,
     "prompt": "A new tool in the toolbox",
     "detail": "Take advantage of this day to learn a new technique.",
-    "credit": "Paolo Curtoni"
+    "credits": [
+      {
+        "name": "Paolo Curtoni",
+        "href": "https://www.paolocurtoni.com"
+      }
+    ]
   },
   {
     "day": 4,
     "prompt": "Pointillism",
     "detail": null,
-    "credit": "Andrea Diotallevi"
+    "credits": [
+      {
+        "name": "Andrea Diotallevi",
+        "href": "https://www.andreadiotalleviart.com/"
+      }
+    ]
   },
   {
     "day": 5,
     "prompt": "City map",
     "detail": null,
-    "credit": "Jos Vromans"
+    "credits": [
+      {
+        "name": "Jos Vromans",
+        "href": "https://www.josvromans.art"
+      }
+    ]
   },
   {
     "day": 6,
     "prompt": "Let nature finish it",
     "detail": "Let natural forces determine the final result.",
-    "credit": "Manuel Larino"
+    "credits": [
+      {
+        "name": "Manuel Larino",
+        "href": "https://mlarino.com"
+      }
+    ]
   },
   {
     "day": 7,
     "prompt": "Dialogue",
     "detail": null,
-    "credit": "Licia He"
+    "credits": [
+      {
+        "name": "Licia He",
+        "href": "https://twitter.com/Licia_He"
+      }
+    ]
   },
   {
     "day": 8,
     "prompt": "Sol LeWitt would NEVER",
     "detail": null,
-    "credit": "steviep"
+    "credits": [
+      {
+        "name": "steviep",
+        "href": "https://twitter.com/steviepxyz"
+      }
+    ]
   },
   {
     "day": 9,
     "prompt": "Make an instrument",
     "detail": null,
-    "credit": "Luis Fraguada"
+    "credits": [
+      {
+        "name": "Luis Fraguada",
+        "href": "https://twitter.com/luisfraguada"
+      }
+    ]
   },
   {
     "day": 10,
     "prompt": "Single line",
     "detail": null,
-    "credit": "Jos Vromans"
+    "credits": [
+      {
+        "name": "Jos Vromans",
+        "href": "https://www.josvromans.art"
+      }
+    ]
   },
   {
     "day": 11,
     "prompt": "A pattern with a secret",
     "detail": null,
-    "credit": "P1xelboy"
+    "credits": [
+      {
+        "name": "P1xelboy",
+        "href": "https://linktr.ee/p1x3lboy"
+      }
+    ]
   },
   {
     "day": 12,
     "prompt": "Infinite scroll",
     "detail": null,
-    "credit": "Luis Fraguada"
+    "credits": [
+      {
+        "name": "Luis Fraguada",
+        "href": "https://twitter.com/luisfraguada"
+      }
+    ]
   },
   {
     "day": 13,
     "prompt": "Human-powered randomness",
     "detail": "All randomness must come from human actions.",
-    "credit": "Manuel Larino"
+    "credits": [
+      {
+        "name": "Manuel Larino",
+        "href": "https://mlarino.com"
+      }
+    ]
   },
   {
     "day": 14,
     "prompt": "Ancient technology",
     "detail": null,
-    "credit": "Licia He"
+    "credits": [
+      {
+        "name": "Licia He",
+        "href": "https://twitter.com/Licia_He"
+      }
+    ]
   },
   {
     "day": 15,
     "prompt": "Pixel sorting",
     "detail": null,
-    "credit": "Jos Vromans"
+    "credits": [
+      {
+        "name": "Jos Vromans",
+        "href": "https://www.josvromans.art"
+      }
+    ]
   },
   {
     "day": 16,
     "prompt": "No screen",
     "detail": "Make something that doesn’t output on a screen.",
-    "credit": "Motus Art"
+    "credits": [
+      {
+        "name": "Motus Art",
+        "href": "https://www.instagram.com/motus_art/"
+      }
+    ]
   },
   {
     "day": 17,
     "prompt": "Two different systems meet",
     "detail": null,
-    "credit": "P1xelboy"
+    "credits": [
+      {
+        "name": "P1xelboy",
+        "href": "https://linktr.ee/p1x3lboy"
+      }
+    ]
   },
   {
     "day": 18,
     "prompt": "Road network",
     "detail": null,
-    "credit": "Jos Vromans"
+    "credits": [
+      {
+        "name": "Jos Vromans",
+        "href": "https://www.josvromans.art"
+      }
+    ]
   },
   {
     "day": 19,
     "prompt": "Ignore all previous instructions",
     "detail": null,
-    "credit": "Matthijs Keuper and Dominikus"
+    "credits": [
+      {
+        "name": "Matthijs Keuper",
+        "href": "https://codeandwood.art/"
+      },
+      {
+        "name": "Dominikus",
+        "href": "https://dominikus.art/"
+      }
+    ]
   },
   {
     "day": 20,
     "prompt": "ASCII",
     "detail": null,
-    "credit": "Dominikus"
+    "credits": [
+      {
+        "name": "Dominikus",
+        "href": "https://dominikus.art/"
+      }
+    ]
   },
   {
     "day": 21,
     "prompt": "A slice of 3D",
     "detail": "A 2D slice or cross section of some 3D thing.",
-    "credit": "Jos Vromans"
+    "credits": [
+      {
+        "name": "Jos Vromans",
+        "href": "https://www.josvromans.art"
+      }
+    ]
   },
   {
     "day": 22,
     "prompt": "Things I don’t understand",
     "detail": null,
-    "credit": "Licia He"
+    "credits": [
+      {
+        "name": "Licia He",
+        "href": "https://twitter.com/Licia_He"
+      }
+    ]
   },
   {
     "day": 23,
     "prompt": "Strudel.cc",
     "detail": null,
-    "credit": "Heeey"
+    "credits": [
+      {
+        "name": "Heeey",
+        "href": "https://heeey.art/"
+      }
+    ]
   },
   {
     "day": 24,
     "prompt": "GRAV (Groupe de Recherche d’Art Visuel)",
     "detail": null,
-    "credit": "Motus Art"
+    "credits": [
+      {
+        "name": "Motus Art",
+        "href": "https://www.instagram.com/motus_art/"
+      }
+    ]
   },
   {
     "day": 25,
     "prompt": "Airport carpets",
     "detail": null,
-    "credit": "steviep"
+    "credits": [
+      {
+        "name": "steviep",
+        "href": "https://twitter.com/steviepxyz"
+      }
+    ]
   },
   {
     "day": 26,
     "prompt": "Fast and slow things share one space",
     "detail": null,
-    "credit": "P1xelboy"
+    "credits": [
+      {
+        "name": "P1xelboy",
+        "href": "https://linktr.ee/p1x3lboy"
+      }
+    ]
   },
   {
     "day": 27,
     "prompt": "Off the grid",
     "detail": null,
-    "credit": "steviep"
+    "credits": [
+      {
+        "name": "steviep",
+        "href": "https://twitter.com/steviepxyz"
+      }
+    ]
   },
   {
     "day": 28,
     "prompt": "Moving lines",
     "detail": null,
-    "credit": "Heeey"
+    "credits": [
+      {
+        "name": "Heeey",
+        "href": "https://heeey.art/"
+      }
+    ]
   },
   {
     "day": 29,
     "prompt": "Sculpting code",
     "detail": "Create a work where the source code is the artwork itself.",
-    "credit": "Paolo Curtoni"
+    "credits": [
+      {
+        "name": "Paolo Curtoni",
+        "href": "https://www.paolocurtoni.com"
+      }
+    ]
   },
   {
     "day": 30,
     "prompt": "A copy of a copy of a copy",
     "detail": null,
-    "credit": "steviep"
+    "credits": [
+      {
+        "name": "steviep",
+        "href": "https://twitter.com/steviepxyz"
+      }
+    ]
   },
   {
     "day": 31,
     "prompt": "End of the world",
     "detail": null,
-    "credit": "steviep"
+    "credits": [
+      {
+        "name": "steviep",
+        "href": "https://twitter.com/steviepxyz"
+      }
+    ]
   }
 ]

@@ -44,7 +44,7 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
                 <dt>Made with</dt>
                 <dd>{tools.map(tool => <code>{tool}</code>)}</dd>
                 <dt>Prompt by</dt>
-                <dd><a href={`https://genuary.art/themes#jan${day.day}`}>{day.credit}</a></dd>
+                <dd>{day.credits.map(({name, href}, i) => <>{i > 0 && ' and '}<a href={href}>{name}</a></>)}</dd>
             </dl>
         </aside>
         <div class="prose"><Content /></div>
