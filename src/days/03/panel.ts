@@ -95,11 +95,14 @@ const HTML = `
             <p class="note" id="tested-note" role="status"></p>
         </section>
         <section>
+            <h2>Viewing</h2>
+            <div class="field first"><label for="distance">Viewing distance</label>${ask('distance', 'viewing distance')} <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></div>
+            <div class="field" id="shift-field"><label for="shift">Focal plane</label>${ask('shift', 'the focal plane')} <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></div>
+        </section>
+        <section>
             <h2>Print</h2>
             <label>Printer resolution<select id="dpi">${options(RESOLUTIONS.map(dpi => ({value: dpi, name: `${dpi} dpi`})))}</select></label>
             <div class="field">Pictures${choice('fit', [['fill', 'Fill the print'], ['fit', 'Fit inside']], 'Pictures')}</div>
-            <div class="field"><label for="distance">Viewing distance</label>${ask('distance', 'viewing distance')} <output id="distance-out"></output><input id="distance" type="range" min="0" max="100" step="1"></div>
-            <div class="field" id="shift-field"><label for="shift">Focal plane</label>${ask('shift', 'the focal plane')} <output id="shift-out"></output><input id="shift" type="range" min="-8" max="8" step="0.25"></div>
             <label class="check"><input id="marks" type="checkbox"><span>Add bleed and cut marks</span></label>
             <label class="check"><input id="mirror" type="checkbox"><span>Mirror it, to print straight on the back of the sheet</span></label>
         </section>
