@@ -357,6 +357,22 @@ a.row:hover .prompt {
     max-width: 100%;
     height: auto;
 }
+.prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+.prose :is(th, td) {
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--mist);
+    text-align: left;
+    vertical-align: top;
+}
+.prose :is(th, td):last-child {
+    padding-right: 0;
+}
 .prose pre {
     padding: 18px 20px;
     overflow-x: auto;
