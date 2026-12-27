@@ -21,8 +21,8 @@ export interface Sheet {
 const HAND = 14;
 
 export const SHEETS: Sheet[] = [
-    {id: '3dr-50', group: '3DReactions', name: '50 LPI, adhesive, landscape', lpi: 50, angle: 54, thickness: 0.0275, distance: HAND, goodFor: 'flips and motion', size: [6, 4]},
-    {id: '3dr-52', group: '3DReactions', name: '52 LPI, adhesive', lpi: 52, angle: 51, thickness: 0.024, distance: HAND, goodFor: 'flips and motion', tested: 51.93},
+    {id: '3dr-50', group: '3DReactions', name: '50 LPI, landscape', lpi: 50, angle: 54, thickness: 0.0275, distance: HAND, goodFor: 'flips and motion', size: [6, 4]},
+    {id: '3dr-52', group: '3DReactions', name: '52 LPI', lpi: 52, angle: 51, thickness: 0.024, distance: HAND, goodFor: 'flips and motion', tested: 51.93},
     {id: 'pacur-40', group: 'Pacur Lenstar Plus', name: '40 LPI VLF', lpi: 40, angle: 49, thickness: 0.033, distance: 36, goodFor: 'larger prints'},
     {id: 'pacur-50', group: 'Pacur Lenstar Plus', name: '50 LPI Motion', lpi: 50, angle: 54, thickness: 0.024, distance: HAND, goodFor: 'motion'},
     {id: 'pacur-62', group: 'Pacur Lenstar Plus', name: '62 LPI Poster', lpi: 62, angle: 42, thickness: 0.027, distance: 24, goodFor: 'posters and displays'},
