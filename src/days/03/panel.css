@@ -1,0 +1,80 @@
+:host {
+    --spruce: #102211; --orange: #e07904; --canvas: #f3f3f3; --mist: #e2e2e2; --outline: #888; --graphite: #535353; --ink: #262626;
+    color: var(--ink);
+    font: 15px/1.4 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+.panel { position: absolute; inset: 0 auto 0 0; width: 348px; display: flex; flex-direction: column; background: var(--canvas); pointer-events: auto; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 28px; }
+section + section { margin-top: 30px; }
+h2 { font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; margin-bottom: 12px; }
+p { color: var(--graphite); font-size: 14px; overflow-wrap: anywhere; }
+.problem { color: #9b3d00; }
+button, select, input, .file { font: 500 15px/1.2 'Helvetica Neue', Helvetica, Arial, sans-serif; color: inherit; letter-spacing: -.01em; }
+button, .file { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 0; border-radius: 5px; background: var(--mist); cursor: pointer; text-align: center; }
+button:hover, .file:hover { background: #d6d6d6; }
+button:disabled { opacity: .45; cursor: default; }
+.main { background: var(--spruce); color: #fff; }
+.main:hover:not(:disabled) { background: var(--graphite); }
+:focus-visible, .file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.file.main { position: relative; display: flex; color: #fff; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; min-width: 0; }
+.samples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.samples button { padding: 0; min-height: 0; flex-direction: column; overflow: hidden; }
+.samples img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.samples span { padding: 8px 0 9px; font-size: 14px; }
+.samples [aria-pressed=true] { background: var(--spruce); color: #fff; }
+.link { display: inline-block; margin-top: 10px; font-size: 14px; color: inherit; text-decoration-color: var(--outline); text-underline-offset: .2em; }
+.link:hover { text-decoration-color: currentColor; }
+.thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 16px 0 8px; padding: 0; list-style: none; }
+.thumbs button { position: relative; display: block; width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; overflow: hidden; background: var(--mist) center / cover; touch-action: none; cursor: grab; }
+.thumbs button::after { content: attr(data-n); position: absolute; left: 0; bottom: 0; padding: 2px 5px; border-radius: 0 5px 0 0; background: rgb(16 34 17 / .82); color: #fff; font-size: 11px; line-height: 1.2; }
+.thumbs .held { opacity: .45; cursor: grabbing; }
+.thumbs .on { outline: 3px solid var(--orange); outline-offset: 0; }
+.tools { margin-top: 10px; }
+.tools button { min-height: 36px; padding: 0 6px; font-size: 14px; }
+label, .field { display: block; font-size: 14px; color: var(--graphite); }
+section > label, .field { margin-top: 14px; }
+h2 + label, .row > label { margin-top: 0; }
+.field + p + .field { margin-top: 14px; }
+select, input:not([type=range], [type=checkbox], [type=file], [type=radio]) { display: block; width: 100%; height: 40px; margin-top: 5px; padding: 0 12px; border: 0; border-radius: 5px; background: #fff; color: var(--ink); font-size: 16px; }
+select { appearance: none; padding-right: 32px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23262626' stroke-width='1.5'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center / 12px; cursor: pointer; }
+.section { display: block; width: 100%; height: 150px; margin-top: 14px; border-radius: 5px; background: #fff; }
+.note { margin-top: 8px; }
+.choice { display: flex; gap: 2px; padding: 3px; margin: 5px 0 0; border: 0; border-radius: 7px; background: var(--mist); }
+.choice label { position: relative; flex: 1; margin: 0; }
+.choice input { position: absolute; opacity: 0; }
+.choice span { display: grid; place-items: center; min-height: 34px; padding: 0 8px; border-radius: 5px; color: var(--ink); font-weight: 500; font-size: 14px; line-height: 1.15; text-align: center; cursor: pointer; }
+.choice input:checked + span { background: #fff; }
+.choice input:focus-visible + span { outline: 2px solid var(--ink); }
+.check { display: flex; gap: 10px; align-items: start; color: var(--ink); cursor: pointer; }
+.check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--spruce); }
+input[type=range] { display: block; width: 100%; height: 32px; margin: 0; accent-color: var(--spruce); }
+output { float: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.export { flex: none; padding: 14px 20px 18px; background: #fff; }
+.export .main { width: 100%; min-height: 46px; margin-top: 10px; position: relative; overflow: hidden; }
+.export .main i { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--orange); }
+.export strong { color: var(--ink); font-weight: 500; }
+.looks { position: absolute; left: calc(348px + (100% - 348px) / 2); bottom: 20px; transform: translateX(-50%); pointer-events: auto; }
+.looks .choice { margin: 0; background: rgb(243 243 243 / .16); }
+.looks span { min-height: 38px; padding: 0 14px; color: #fff; white-space: nowrap; }
+.looks input:checked + span { background: var(--canvas); color: var(--ink); }
+.drop { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(16 34 17 / .86); color: #fff; font-size: 24px; font-weight: 700; letter-spacing: -.03em; }
+@media (max-width: 767px) {
+    .panel { inset: 46% 0 0; width: auto; }
+    .scroll { padding: 16px 18px 24px; }
+    .looks { left: 50%; bottom: calc(54% + 10px); }
+    .looks span { min-height: 34px; padding: 0 11px; }
+    .export { padding: 9px 18px 12px; }
+    .export .main { margin-top: 7px; min-height: 44px; }
+    .thumbs { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+}
+@media (max-width: 767px) and (orientation: landscape) {
+    .panel { inset: 0 auto 0 0; width: 46%; }
+    .looks { left: 73%; bottom: 10px; }
+    .looks span { padding: 0 8px; font-size: 13px; }
+}
