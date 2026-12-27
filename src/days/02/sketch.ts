@@ -2,33 +2,50 @@ import {defineSketch} from '../../lib/sketch';
 import {CALM, makeCrash} from './crash';
 import {makeCrt} from './crt';
 import {H, W, makeDesktop} from './desktop';
-import {text} from './font';
 import {makeMouse} from './mouse';
 import {makeCanvas} from './shapes';
+import {makeShell} from './shell';
 import {pickTheme} from './themes';
 
 // The monitor's outer size in screen pixels. Its outermost edge runs off the canvas.
 const CASE = {w: 680, h: 530, drop: 7};
 
+/** The warning label that shops really did stick on computers. It's printed, so it has smooth type, unlike anything on the screen. */
 function makeSticker() {
-    const {canvas, ctx} = makeCanvas(118, 22);
-    ctx.fillStyle = '#ffdd00';
-    ctx.fillRect(0, 0, 118, 22);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, 118, 11);
-    text(ctx, 'REMEMBER', 59, 2, '#ffdd00', {align: 'center', bold: true});
-    text(ctx, 'Turn off by 12/31/99', 59, 13, '#000000', {align: 'center'});
-    return canvas;
+    const [height, detail] = [14, 6];
+    const [bold, plain] = ['800 7.6px Arial, Helvetica, sans-serif', '600 7.6px Arial, Helvetica, sans-serif'];
+    const probe = makeCanvas(1, 1).ctx;
+    const measure = (font: string, value: string) => {
+        probe.font = font;
+        return probe.measureText(value).width;
+    };
+    const [title, message] = ['REMEMBER', 'Turn your computer off before midnight 12/31/99'];
+    const split = measure(bold, title) + 10;
+    const width = Math.ceil(split + measure(plain, message) + 10);
+    const {canvas, ctx} = makeCanvas(width * detail, height * detail);
+    ctx.scale(detail, detail);
+    ctx.fillStyle = '#f2c81c';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#1c1a17';
+    ctx.fillRect(0, 0, split, height);
+    ctx.textBaseline = 'middle';
+    ctx.font = plain;
+    ctx.fillText(message, split + 5, height / 2 + 0.5);
+    ctx.font = bold;
+    ctx.fillStyle = '#f2c81c';
+    ctx.fillText(title, 5, height / 2 + 0.5);
+    return {canvas, width, height, detail};
 }
 
 export default defineSketch({
     setup({engine, canvas, random}) {
         const {theme, wallpaper} = pickTheme(random.fork('theme'));
-        const desktop = makeDesktop(theme, wallpaper, random.fork('desktop'));
+        const desktop = makeShell(theme, makeDesktop(theme, wallpaper, random.fork('desktop')), random.fork('shell'));
         const crash = makeCrash(theme, desktop, random.fork('crash'));
         const tube = random.fork('tube');
         const wear: [number, number, number] = [tube.uniform(0.3, 0.9), tube.uniform(0.15, 0.5), tube.uniform(0.3, 1.1)];
-        const crt = makeCrt(canvas, tube.uniform(100), makeSticker());
+        const sticker = makeSticker();
+        const crt = makeCrt(canvas, tube.uniform(100), sticker.canvas);
 
         const frame = makeCanvas(W, H);
         const mouse = makeMouse(theme, random.fork('mouse'), crash.scar, crash.date);
@@ -50,11 +67,25 @@ export default defineSketch({
                     execute(pointer) {
                         const {x, y} = toScreen(pointer!);
                         idle = 0;
-                        crash.poke(x, y);
+                        const isOnGlass = x > 0 && y > 0 && x < W && y < H;
+                        if (!isOnGlass || !desktop.press(x, y, pointer!.pointerType === 'touch')) crash.poke(x, y);
                         mouse.click(x, y);
                     },
                 },
             });
+            for (const input of ['pointerup', 'pointercancel'] as const) {
+                inputs.bind({
+                    input,
+                    command: {
+                        execute(pointer) {
+                            const {x, y} = toScreen(pointer!);
+                            idle = 0;
+                            if (input === 'pointerup') desktop.move(x, y);
+                            desktop.release(input === 'pointerup' && pointer!.pointerType === 'touch');
+                        },
+                    },
+                });
+            }
         }
 
         engine.entityManager.register({
@@ -76,6 +107,7 @@ export default defineSketch({
                 // The drawn cursor only exists on the glass. The real one takes over on the case.
                 canvas.style.cursor = isOnGlass ? 'none' : '';
                 crash.lookAt(at);
+                if (at) desktop.move(at.x, at.y);
                 mouse.advance(at, crash.isGlitching);
             },
             execute({resolution: {width, height}}) {
@@ -91,7 +123,8 @@ export default defineSketch({
                     size: [width, height],
                     centre: [view.x, view.y],
                     scale: view.scale,
-                    stickerBox: [-306, 247, 118, 20],
+                    // On the flat strip below the bevel, and not quite straight.
+                    sticker: {x: -308 + sticker.width / 2, y: 261, w: sticker.width, h: sticker.height, tilt: -0.004, detail: sticker.detail},
                     time: crash.step / 60,
                     // Sync and colour faults arrive at once with the first glitches, then grow.
                     level: crash.isGlitching ? 0.22 + crash.level ** 1.3 * 0.78 : 0,

@@ -30,6 +30,18 @@ export const DIALOGS: [title: string, message: string][] = [
     ['Tip of the Day', 'Buy canned food.'],
 ];
 
+/** What the desktop says while everything still works. */
+export const NOTICES = {
+    floppy: ['Floppy A:', 'Please insert Y2K patch, disk 1 of 19.'],
+    clock: ['Date/Time', 'It is 12/31/99. Everything is fine.'],
+    late: ['Date/Time', 'Clock not found. Try a sundial.'],
+    settings: ['Settings', 'Years are set to 2 digits. This saves space!'],
+    find: ['Find', 'Searching for 2000... 0 found.'],
+    help: ['Help', 'Help is available until 12/31/99.'],
+    suspend: ['Suspend', 'This computer will sleep through the party.'],
+    shutdown: ['Shut Down', 'Why? Nothing is going to happen.'],
+} satisfies Record<string, [title: string, message: string]>;
+
 /** The bug is delighted to meet you. */
 export const EVIL: [title: string, message: string][] = [
     ['Hi! :)', 'I am the bug. I live here now!'],
@@ -57,7 +69,6 @@ export const HEADLINES = ['BANKS CLOSED UNTIL 1901', 'LIGHTS OUT WORLDWIDE', 'PH
 export const WORDS = ['Y2K', '2000', '19100', 'ERROR', 'MILLENNIUM', 'WWW', 'RADICAL', 'OH NO', '00', 'CYBER', 'EXTREME', 'AS IF!', 'WHOA', '1900?', 'TURBO', 'GAME OVER'];
 export const BURSTS = ['NEW!', 'HOT!', 'FREE!', 'COOL!', 'WOW!', 'OOPS', 'Y2K!'];
 export const OFFERS = [['CANNED BEANS', '1900 prices!'], ['1000 HOURS', 'of dial tone'], ['BUNKER', '0% down'], ['Y2K PATCH', '4 floppies!'], ['CANDLES', 'buy 1 get 99'], ['ABACUS', 'Y2K ready!'], ['You are the', '19,100th visitor']];
-export const TASKS = ['Read Me', 'My Stuff', 'Cyber', 'Mail (99)', 'Resume'];
 
 export const fill = (message: string, date: string) => message.replace('%d', date).replace('%y', date.split('/').at(-1)!);
 export const garbage = (random: Random, length: number) => Array.from({length}, () => String.fromCharCode(random.integer(33, 126))).join('');

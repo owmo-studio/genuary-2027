@@ -1,9 +1,10 @@
 import type {Random} from '@owmo/engine';
 import {DATE_BUGS, EVIL_LABELS, HEADLINES, garbage} from './copy';
-import {H, TASKBAR, W, makeIcon, type makeDesktop} from './desktop';
+import {H, TASKBAR, W, makeIcon, type Rect} from './desktop';
 import {text} from './font';
 import {makeCanvas, pixelIcon, stamps, type Ctx} from './shapes';
 import {SAVERS, makeSaver, type Saver} from './savers';
+import type {makeShell} from './shell';
 import type {Theme} from './themes';
 import {makeBlueScreen, makeDialog, makeEvilDialog, makeHelper, makeMenu, makePopup} from './windows';
 
@@ -92,7 +93,7 @@ interface Loop {
 export const FAULT_KINDS = 8;
 export const MAX_FAULTS = 10;
 
-export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>, random: Random) {
+export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeShell>, random: Random) {
     const plan = random.fork('plan');
     const sim = random.fork('sim');
     const art = random.fork('art');
@@ -120,6 +121,8 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
     const face = pixelIcon('icon-evil', 32, theme.accents);
     const first = makeDialog(theme, art, date, ['Date/Time', `The date is now ${date}.`]);
     const popups = Array.from({length: 7}, () => makePopup(theme, art));
+    /** The sprites with a title bar, and whether each is a dialog whose buttons close it. */
+    const windows = new Map([...[...dialogs, ...evil.slice(0, 4), first].map(sprite => [sprite, true] as const), ...popups.map(sprite => [sprite, false] as const)]);
     const menus = Array.from({length: 3}, () => makeMenu(theme, art));
     const fatal = makeBlueScreen(date);
     const labels = ['SMILE.EXE', 'NEW~1', 'COPY OF Y2K', '19100.TXT', 'HELP.ME', 'README!!', 'BEANS.DOC', 'Copy (99)', 'UNTITLED', '????.???'];
@@ -133,7 +136,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
     // Screen savers open one at a time during the ramp and keep running. One of them is usually your new friend.
     const show = random.fork('savers');
     const others = show.selection.sample(SAVERS.filter(kind => kind !== 'friend'), 2);
-    const savers: {saver: Saver; x: number; y: number; from: number}[] = [];
+    const savers: {saver: Saver; x: number; y: number; from: number; isOpen: boolean; isClosed: boolean}[] = [];
     for (const [i, kind] of show.selection.shuffle(show.chance(0.75) ? [...others, 'friend' as const] : others).entries()) {
         const saver = makeSaver(kind, theme, show.fork(kind));
         let best = {x: 0, y: 0};
@@ -143,7 +146,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             const gap = Math.min(...savers.map(other => Math.max(Math.abs(other.x - spot.x) - 180, Math.abs(other.y - spot.y) - 140)), 0);
             if (gap > room) [best, room] = [spot, gap];
         }
-        savers.push({saver, ...best, from: 0.34 + i * 0.22});
+        savers.push({saver, ...best, from: 0.34 + i * 0.22, isOpen: false, isClosed: false});
     }
     /** Where the mouse is, for anything that likes to watch it. */
     let look: {x: number; y: number} | undefined;
@@ -173,8 +176,16 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
     const stamp = (sprite: HTMLCanvasElement, x: number, y: number) => {
         ctx.drawImage(sprite, Math.round(x), Math.round(y));
         mark(x, y, sprite.width, sprite.height);
+        // Anything that looks like a window can be used like one.
+        if (windows.has(sprite)) desktop.adopt({x: Math.round(x), y: Math.round(y), w: sprite.width, h: sprite.height}, {isDialog: windows.get(sprite)});
     };
     const anywhere = (sprite: HTMLCanvasElement): [number, number] => [sim.uniform(-20, W - sprite.width + 20), sim.uniform(-6, H - sprite.height)];
+
+    /** Where an icon's label is now, since people can move them. */
+    const label = (indent: number, i: number) => {
+        const icon = desktop.icons[i % Math.max(1, desktop.icons.length)] ?? {x: 4, y: 10};
+        return [icon.x + 6 + indent, icon.y + 36];
+    };
 
     function swarm(x: number, y: number, sprite = sim.pick(dialogs)) {
         const [dx, dy] = [sim.pick([-1, 1]) * sim.integer(12, 20), sim.integer(14, 20)];
@@ -193,7 +204,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
         typos() {
             const target = sim.pick([...desktop.windows, null, null]);
             const length = sim.integer(3, 5 + Math.round(progress() * 16));
-            const [x, y] = target ? [target.x + 5 + sim.integer(0, 5) * 8, target.y + 4] : sim.chance(0.4) ? [W - 140 + sim.integer(0, 6) * 8, H - TASKBAR + 8] : [10 + sim.integer(0, 2) * 8, 46 + sim.integer(0, 5) * 66];
+            const [x, y] = target ? [target.x + 5 + sim.integer(0, 5) * 8, target.y + 4] : sim.chance(0.4) ? [W - 140 + sim.integer(0, 6) * 8, H - TASKBAR + 8] : label(sim.integer(0, 2) * 8, sim.integer(0, 5));
             ctx.fillStyle = target || y < H - TASKBAR ? theme.title[0] : theme.face;
             const value = sim.chance(0.2) ? sim.pick(EVIL_LABELS) : garbage(sim, length);
             ctx.fillRect(x, y, length * 6, 11);
@@ -377,6 +388,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             : {x: sim.integer(0, 24) * CELL, y: sim.integer(0, 18) * CELL, w: sim.integer(5, 12) * CELL, h: sim.integer(4, 9) * CELL};
         ctx.drawImage(desktop.canvas, target.x, target.y, target.w, target.h, target.x, target.y, target.w, target.h);
         mark(target.x, target.y, target.w, target.h, 0);
+        desktop.forget(target);
     }
 
     /** Picks the patches that keep moving once the crash has settled. */
@@ -441,6 +453,70 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
         }
     }
 
+    // Moving things around the wreck. Early on, the system repaints what was behind them. Later it mostly forgets,
+    // so windows leave trails of themselves, the way they did whenever a program stopped responding.
+    const TILE = {w: 32, h: 8};
+    const isForgotten = (i: number, j: number) => step > CALM + ONSET && ((i * 73 + j * 151 + ((i * j) % 7) * 31) % 100) / 100 < 0.12 + progress() * 0.8;
+    let held: {drag: object; sprite: HTMLCanvasElement} | undefined;
+
+    function hide({x, y, w, h}: Rect, except?: Rect) {
+        for (let j = Math.floor(y / TILE.h); j * TILE.h < y + h; j++) {
+            for (let i = Math.floor(x / TILE.w); i * TILE.w < x + w; i++) {
+                const [left, top] = [Math.max(x, i * TILE.w, 0), Math.max(y, j * TILE.h, 0)];
+                const [right, bottom] = [Math.min(x + w, (i + 1) * TILE.w, W), Math.min(y + h, (j + 1) * TILE.h, H)];
+                if (right <= left || bottom <= top || isForgotten(i, j)) continue;
+                if (except && left >= except.x && top >= except.y && right <= except.x + except.w && bottom <= except.y + except.h) continue;
+                ctx.drawImage(desktop.canvas, left, top, right - left, bottom - top, left, top, right - left, bottom - top);
+                tear(left, top, right - left, bottom - top, 0);
+            }
+        }
+    }
+    function reveal({x, y, w, h}: Rect) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.drawImage(desktop.canvas, 0, 0);
+        ctx.restore();
+        tear(x, y, w, h);
+    }
+    /** Drags a window with whatever has happened to its pixels, or an icon as it was. */
+    function carry(drag: object, from: Rect, to: Rect, sprite?: HTMLCanvasElement, isIcon = false) {
+        let moving = sprite;
+        if (!isIcon) {
+            if (held?.drag !== drag) {
+                const copy = makeCanvas(from.w, from.h);
+                if (sprite) copy.ctx.drawImage(sprite, 0, 0);
+                const h = Math.min(from.h, H - TASKBAR - from.y);
+                copy.ctx.drawImage(wreck.canvas, from.x, from.y, from.w, h, 0, 0, from.w, h);
+                held = {drag, sprite: copy.canvas};
+            }
+            moving = held.sprite;
+        }
+        hide({...from, w: from.w + 4, h: from.h + 4}, isIcon ? undefined : to);
+        const h = Math.min(to.h, H - TASKBAR - to.y);
+        if (h > 0) ctx.drawImage(moving!, 0, 0, to.w, h, to.x, to.y, to.w, h);
+        tear(to.x, to.y, to.w, h);
+        if (progress() > 0.5) mark(to.x, to.y, to.w, h);
+    }
+
+    /** A few things break at once. */
+    function rattle() {
+        const active = NAMES.filter(name => strength[name] && FAILURES[name].from < Math.max(0.3, progress()));
+        for (let i = 0; i < 3; i++) strike[sim.pick(active)]();
+        storm = Math.max(storm, 20);
+    }
+    /** Starts more trouble at a point on the screen. */
+    function poke(x: number, y: number) {
+        if (step < CALM + ONSET) return;
+        if (sim.chance(0.5)) swarm(x - 70, y - 40);
+        else {
+            const sprite = sim.pick([...popups, ...evil, ...menus]);
+            stamp(sprite, x - sprite.width / 2, y - 20);
+        }
+        rattle();
+    }
+
     const pad = (n: number) => String(n).padStart(2, '0');
 
     return {
@@ -461,6 +537,13 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
                 return;
             }
             if (since === 0) {
+                desktop.handOver({
+                    show: reveal,
+                    hide,
+                    carry,
+                    // Closing a window works. It just doesn't help.
+                    trouble: (x, y, isClosing) => (isClosing ? poke(x, y) : step > CALM + ONSET && rattle()),
+                });
                 desktop.setClock(`12:00 AM ${date}`);
                 ctx.drawImage(desktop.canvas, 0, 0);
             }
@@ -484,21 +567,23 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
             advanceRain();
             advanceRunners();
             advanceFaults();
+            for (const item of savers) {
+                if (item.isOpen || level < item.from) continue;
+                item.isOpen = true;
+                desktop.adopt(
+                    {x: item.x, y: item.y, w: item.saver.w, h: item.saver.h},
+                    {
+                        onMove(x, y) {
+                            Object.assign(item, {x, y});
+                            tear(x, y, item.saver.w, item.saver.h, 0);
+                        },
+                        onClose: () => (item.isClosed = true),
+                    },
+                );
+            }
             repaint();
         },
-        /** Starts more trouble at a point on the screen. */
-        poke(x: number, y: number) {
-            if (step < CALM) return;
-            if (sim.chance(0.5)) swarm(x - 70, y - 40);
-            else {
-                const sprite = sim.pick([...popups, ...evil, ...menus]);
-                stamp(sprite, x - sprite.width / 2, y - 20);
-            }
-            // A few more things break along with it.
-            const active = NAMES.filter(name => strength[name] && FAILURES[name].from < Math.max(0.3, progress()));
-            for (let i = 0; i < 3; i++) strike[sim.pick(active)]();
-            storm = Math.max(storm, 20);
-        },
+        poke,
         lookAt(point: {x: number; y: number} | undefined) {
             look = point;
         },
@@ -520,7 +605,7 @@ export function makeCrash(theme: Theme, desktop: ReturnType<typeof makeDesktop>,
         draw(target: Ctx) {
             target.drawImage(wreck.canvas, 0, 0);
             layer.ctx.clearRect(0, 0, W, H);
-            for (const {saver, x, y, from} of savers) if (progress() >= from) saver.draw(layer.ctx, x, y, step, look && {x: look.x - x - 4, y: look.y - y - 20});
+            for (const {saver, x, y, isOpen, isClosed} of savers) if (isOpen && !isClosed) saver.draw(layer.ctx, x, y, step, look && {x: look.x - x - 4, y: look.y - y - 20});
             torn.forEach((isTorn, i) => isTorn && layer.ctx.clearRect((i % (W / 8)) * 8, Math.floor(i / (W / 8)) * 8, 8, 8));
             target.drawImage(layer.canvas, 0, 0);
             drawLoops(target);

@@ -1,9 +1,8 @@
 import type {Random} from '@owmo/engine';
-import {TASKS} from './copy';
 import {text, textWidth} from './font';
 import {icons, makeCanvas, memphis, pixelIcon, snap, type Ctx} from './shapes';
 import type {Theme, Wallpaper} from './themes';
-import {bevel, makeApp} from './windows';
+import {makeApp} from './windows';
 
 export const W = 640;
 export const H = 480;
@@ -182,17 +181,24 @@ function dither(canvas: HTMLCanvasElement) {
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 /** A desktop icon with its label. */
-export function makeIcon(theme: Theme, name: string, label: string, colors = ['#3366cc', '#ffcc00', '#ff3399'], variant = 0) {
+export function makeIcon(theme: Theme, name: string, label: string, colors = ['#3366cc', '#ffcc00', '#ff3399'], variant = 0, isChosen = false) {
     const {canvas, ctx} = makeCanvas(66, 48);
     ctx.drawImage(pixelIcon(name, 32, colors, variant), 17, 0);
+    if (isChosen) {
+        // Every other pixel takes the highlight colour.
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = theme.title[0];
+        for (let y = 0; y < 32; y++) for (let x = y % 2; x < 66; x += 2) ctx.fillRect(x, y, 1, 1);
+        ctx.globalCompositeOperation = 'source-over';
+    }
     const width = textWidth(label) + 6;
-    ctx.fillStyle = theme.title[0];
+    ctx.fillStyle = isChosen ? '#ffffff' : theme.title[0];
     ctx.fillRect(Math.round(33 - width / 2), 36, width, 11);
-    text(ctx, label, 33, 38, '#ffffff', {align: 'center'});
+    text(ctx, label, 33, 38, isChosen ? '#000000' : '#ffffff', {align: 'center'});
     return canvas;
 }
 
-/** The computer as it should look. It stays intact behind the crash, so the system can keep trying to repaint itself. */
+/** The wallpaper, and the programs somebody left open on New Year's Eve. */
 export function makeDesktop(theme: Theme, wallpaper: Wallpaper, random: Random) {
     const {canvas, ctx} = makeCanvas(W, H);
     // The wallpaper is a 320 x 240 bitmap with few colours, stretched to fit.
@@ -205,12 +211,9 @@ export function makeDesktop(theme: Theme, wallpaper: Wallpaper, random: Random) 
     else snap(paper, [...theme.desk, ...theme.accents, '#000000', '#ffffff', '#cccccc', '#99ccff', '#663399']);
     ctx.drawImage(paper.canvas, 0, 0, W, H);
 
-    const labels: [string, string][] = [['computer', 'My PC'], ['folder', 'My Stuff'], ['globe', 'Internet'], ['floppy', 'Floppy A:'], ['disc', 'CD-ROM D:'], ['bin', 'Trash']];
-    labels.forEach(([name, label], i) => ctx.drawImage(makeIcon(theme, `icon-${name}`, label), 4, 10 + i * 66));
-
     const layout = random.fork('windows');
     const names = layout.selection.sample(['files', 'browser', 'audio', 'player', 'prompt', 'chat', 'defrag', 'mines', 'paint', 'demo'], layout.integer(3, 5));
-    const windows: Rect[] = [];
+    const windows: (Rect & {name: string; sprite: HTMLCanvasElement})[] = [];
     for (const name of names) {
         const sprite = makeApp(theme, name, layout.fork(name));
         const area = {x: 76, y: 8, w: W - 84, h: H - TASKBAR - 16};
@@ -221,34 +224,7 @@ export function makeDesktop(theme: Theme, wallpaper: Wallpaper, random: Random) 
             const covered = windows.reduce((sum, other) => sum + overlap(spot, other), 0);
             if (covered < least) [best, least] = [spot, covered];
         }
-        ctx.fillStyle = 'rgba(0,0,0,.4)';
-        ctx.fillRect(best!.x + 4, best!.y + 4, best!.w, best!.h);
-        ctx.drawImage(sprite, best!.x, best!.y);
-        windows.push(best!);
+        windows.push({name, sprite, ...best!});
     }
-
-    bevel(ctx, theme, [0, H - TASKBAR, W + 1, TASKBAR + 1]);
-    bevel(ctx, theme, [3, H - TASKBAR + 3, 58, 20]);
-    theme.accents.slice(0, 4).forEach((color, i) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(8 + (i % 2) * 6, H - TASKBAR + 7 + Math.floor(i / 2) * 6, 5, 5);
-    });
-    text(ctx, 'Begin', 24, H - TASKBAR + 10, '#000000', {bold: true});
-    layout.selection.sample(TASKS, 3).forEach((label, i) => {
-        bevel(ctx, theme, [68 + i * 92, H - TASKBAR + 3, 88, 20], i === 0);
-        text(ctx, label, 76 + i * 92, H - TASKBAR + 10, '#000000', {max: 74});
-    });
-
-    const clock = {x: W - 148, y: H - TASKBAR + 3, w: 144, h: 20};
-    return {
-        canvas,
-        windows,
-        clock,
-        /** The parts worth repainting: windows, the taskbar and the column of icons. */
-        landmarks: [...windows, {x: 0, y: H - TASKBAR, w: W, h: TASKBAR}, {x: 0, y: 0, w: 74, h: 400}] as Rect[],
-        setClock(value: string) {
-            bevel(ctx, theme, [clock.x, clock.y, clock.w, clock.h], true);
-            text(ctx, value, clock.x + clock.w / 2, clock.y + 7, '#000000', {align: 'center'});
-        },
-    };
+    return {wallpaper: canvas, windows};
 }

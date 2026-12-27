@@ -125,7 +125,8 @@ uniform sampler2D uSticker;
 uniform vec2 uSize;         // Canvas size in device pixels
 uniform vec2 uCentre;       // Centre of the glass
 uniform float uScale;       // Device pixels per screen pixel
-uniform vec4 uStickerBox;
+uniform vec4 uStickerBox;   // Centre and half size
+uniform vec2 uStickerLook;  // Tilt, and texture pixels per screen pixel
 
 float box(vec2 p, vec2 half_, float r) {
     vec2 q = abs(p) - half_ + r;
@@ -205,8 +206,20 @@ void main() {
     // Power light.
     float led = length((v - vec2(300., 257.)) * vec2(.55, 1.)) - 2.6;
     beige = mix(beige, mix(vec3(.2, 1., .3), vec3(1., .55, .1), step(.5, uLevel)), smoothstep(px, 0., led));
-    vec2 s = (v - uStickerBox.xy) / uStickerBox.zw;
-    if (all(greaterThan(s, vec2(0.))) && all(lessThan(s, vec2(1.)))) beige = texture(uSticker, s).rgb * .92;
+    // The warning label: thin vinyl with a small shadow, under the same light as the case.
+    vec2 s = v - uStickerBox.xy;
+    s.y += s.x * uStickerLook.x;
+    float edge = box(s, uStickerBox.zw, 1.4);
+    if (edge < 3.) {
+        beige *= 1. - .4 * smoothstep(1.8, -.4, box(s - vec2(.5, .8), uStickerBox.zw, 1.4));
+        vec3 vinyl = textureLod(uSticker, s / uStickerBox.zw * .5 + .5, max(0., log2(uStickerLook.y / uScale))).rgb;
+        vinyl *= .8 - .06 * s.y / uStickerBox.w + .04 * hash(floor(v * 2.));
+        // Light catches the top edge, and a soft sheen crosses the surface.
+        vinyl += .16 * smoothstep(-1.1, -.2, edge) * step(s.y, 0.) + .07 * smoothstep(26., 0., abs(s.x + s.y * 2. - 52.));
+        // Wear along the edges.
+        vinyl = mix(vinyl, vec3(.78, .74, .64), smoothstep(-1., 0., edge) * step(.6, hash(floor(v * .9))) * .25);
+        beige = mix(beige, vinyl, smoothstep(px, 0., edge));
+    }
     base = mix(base, beige, smoothstep(px, 0., shell));
 
     if (d < px) base = mix(glass(curved), base, smoothstep(0., px, d));
@@ -218,7 +231,7 @@ export interface Look {
     size: [number, number];
     centre: [number, number];
     scale: number;
-    stickerBox: [number, number, number, number];
+    sticker: {x: number; y: number; w: number; h: number; tilt: number; detail: number};
     time: number;
     level: number;
     wear: [number, number, number];
@@ -313,7 +326,9 @@ export function makeCrt(canvas: HTMLCanvasElement, seed: number, sticker: HTMLCa
             gl.uniform2f(monitor.at('uSize'), ...look.size);
             gl.uniform2f(monitor.at('uCentre'), ...look.centre);
             gl.uniform1f(monitor.at('uScale'), look.scale);
-            gl.uniform4f(monitor.at('uStickerBox'), ...look.stickerBox);
+            const {x, y, w, h, tilt, detail} = look.sticker;
+            gl.uniform4f(monitor.at('uStickerBox'), x, y, w / 2, h / 2);
+            gl.uniform2f(monitor.at('uStickerLook'), tilt, detail);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             gl.viewport(0, 0, ...look.size);
             gl.drawArrays(gl.TRIANGLES, 0, 3);

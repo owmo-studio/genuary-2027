@@ -87,13 +87,13 @@ export function makeMouse(theme: Theme, random: Random, {ctx, mark}: Scar, date:
         wand: bitmap(WAND, 3),
         star: pixelIcon('icon-star', 30, ['#ffff00']),
     };
-    const order = random.selection.shuffle([...CURSORS]);
+    // Whoever arrives gets one theme, and it stays for the whole visit.
+    const theirs = random.pick(CURSORS);
     const beads = random.selection.sample(['icon-smiley', 'icon-alien', 'icon-yinyang', 'icon-peace', 'icon-disc', 'icon-flower'], 2).map(name => pixelIcon(name, 24, random.selection.sample(theme.accents, 3)));
     const word = random.pick(['Y2K Y2K Y2K', `IT IS ${date}`, 'TURN IT OFF', 'OH NO OH NO', 'WELCOME TO 1900']);
 
     let at: {x: number; y: number} | undefined;
     let kind: Cursor | undefined;
-    let turn = 0;
     let time = 0;
     /** Distance covered since the wake last left a mark. */
     let walked = 0;
@@ -217,13 +217,7 @@ export function makeMouse(theme: Theme, random: Random, {ctx, mark}: Scar, date:
         /** Called once per step with the pointer's position on the screen, or nothing when it's away. */
         advance(next: {x: number; y: number} | undefined, isGlitching: boolean) {
             time++;
-            if (isGlitching && !kind) kind = order[0];
-            // A new theme takes over after enough use, so one visit can meet several.
-            if (kind && next && at && ++turn > 540) {
-                turn = 0;
-                kind = order[(order.indexOf(kind) + 1) % order.length];
-                burns.length = 0;
-            }
+            if (isGlitching && !kind) kind = theirs;
             moving = Math.max(0, moving - 1);
             if (next && at && kind) {
                 const [dx, dy] = [next.x - at.x, next.y - at.y];

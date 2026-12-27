@@ -56,22 +56,43 @@ const menu = (ctx: Ctx, items: string, x: number, y: number) => {
     }
 };
 
+/** A folder window. Its files are `[icon, name]` pairs. */
+function folder(ctx: Ctx, theme: Theme, [x, y, w, h]: Box, files: [string, string][], status: string) {
+    menu(ctx, 'File Edit View Help', x, y);
+    bevel(ctx, theme, [x, y + 13, w, h - 25], true, '#ffffff');
+    // A wider window fits more on each row.
+    const columns = Math.max(4, Math.floor((w - 18) / 60));
+    files.forEach(([kind, name], i) => {
+        const cx = x + 28 + (i % columns) * ((w - 18) / columns);
+        const cy = y + 34 + Math.floor(i / columns) * 48;
+        icon(ctx, kind, cx, cy, 12);
+        text(ctx, name, cx, cy + 16, '#000000', {align: 'center', max: 50});
+    });
+    scrollbar(ctx, theme, [x + w - 13, y + 14, 12, h - 28]);
+    text(ctx, status, x + 4, y + h - 9, '#000000');
+}
+
 export const APPS: Record<string, App> = {
     files: {
         title: 'My Stuff',
         size: [226, 142],
-        paint(ctx, theme, [x, y, w, h], random) {
-            menu(ctx, 'File Edit View Help', x, y);
-            bevel(ctx, theme, [x, y + 13, w, h - 25], true, '#ffffff');
+        paint(ctx, theme, box, random) {
             const names = random.selection.sample(['TAXES99', 'MIXTAPE', 'HOMEPAGE', 'NEWT.BMP', 'DOOMED', 'RECIPES', 'CHAT.LOG', 'MODEM', 'SAVE_ME', 'PLAN.TXT'], 8);
-            names.forEach((name, i) => {
-                const cx = x + 28 + (i % 4) * ((w - 18) / 4);
-                const cy = y + 34 + Math.floor(i / 4) * 48;
-                icon(ctx, random.pick(['folder', 'folder', 'floppy', 'cassette', 'disc']), cx, cy, 12);
-                text(ctx, name, cx, cy + 16, '#000000', {align: 'center', max: 48});
-            });
-            scrollbar(ctx, theme, [x + w - 13, y + 14, 12, h - 28]);
-            text(ctx, '8 object(s)   1.44MB', x + 4, y + h - 9, '#000000');
+            folder(ctx, theme, box, names.map(name => [random.pick(['folder', 'folder', 'floppy', 'cassette', 'disc']), name]), '8 object(s)   1.44MB');
+        },
+    },
+    drives: {
+        title: 'My PC',
+        size: [226, 142],
+        paint(ctx, theme, box) {
+            folder(ctx, theme, box, [['floppy', 'A:'], ['computer', 'C: (full)'], ['disc', 'D:'], ['folder', 'Printers'], ['globe', 'Dial-Up'], ['folder', 'Fonts']], '6 object(s)   3MB free');
+        },
+    },
+    trash: {
+        title: 'Trash',
+        size: [226, 142],
+        paint(ctx, theme, box) {
+            folder(ctx, theme, box, [['floppy', 'Y2K_FIX'], ['folder', 'BACKUPS'], ['folder', 'WARNINGS'], ['cassette', 'DEMO.TAPE'], ['folder', 'THE 80S']], '5 object(s)   Not needed');
         },
     },
     browser: {
@@ -140,10 +161,11 @@ export const APPS: Record<string, App> = {
         size: [182, 118],
         paint(ctx, theme, [x, y, w, h], random) {
             bevel(ctx, theme, [x, y, w, h - 34], true, '#000000');
-            const bars = 21;
+            const bars = Math.floor((w - 10) / 8);
+            const tall = (h - 44) / 4;
             for (let i = 0; i < bars; i++) {
                 const cells = random.integer(2, Math.floor((h - 44) / 4));
-                for (let j = 0; j < cells; j++) rect(ctx, theme.accents[j > 11 ? 1 : j > 6 ? 0 : 2], x + 6 + i * 8, y + h - 42 - j * 4, 6, 3);
+                for (let j = 0; j < cells; j++) rect(ctx, theme.accents[j > tall * 0.6 ? 1 : j > tall * 0.34 ? 0 : 2], x + 6 + i * 8, y + h - 42 - j * 4, 6, 3);
             }
             text(ctx, 'TRACK 19  00:00', x + 6, y + 5, '#33ff33');
             rect(ctx, theme.shade, x + 2, y + h - 27, w - 4, 2);
@@ -297,9 +319,9 @@ export function makeWindow(theme: Theme, title: string, [width, height]: [number
     return canvas;
 }
 
-export const makeApp = (theme: Theme, name: string, random: Random) => {
+export const makeApp = (theme: Theme, name: string, random: Random, size = APPS[name].size) => {
     const app = APPS[name];
-    return makeWindow(theme, app.title, app.size, (ctx, box) => app.paint(ctx, theme, box, random));
+    return makeWindow(theme, app.title, size, (ctx, box) => app.paint(ctx, theme, box, random));
 };
 
 const alerts = ['stop', 'warn', 'info', 'ask'] as const;
@@ -324,8 +346,8 @@ function alertIcon(ctx: Ctx, kind: (typeof alerts)[number], x: number, y: number
     ctx.restore();
 }
 
-export function makeDialog(theme: Theme, random: Random, date: string, [title, message] = random.pick(DIALOGS), choices = [['OK'], ['OK', 'Cancel'], ['Abort', 'Retry', 'Fail'], ['Yes', 'YES'], ['Oh no']], face?: HTMLCanvasElement) {
-    const value = !face && random.chance(0.12) ? garbage(random, 24) : fill(message, date);
+export function makeDialog(theme: Theme, random: Random, date: string, [title, message] = random.pick(DIALOGS), choices = [['OK'], ['OK', 'Cancel'], ['Abort', 'Retry', 'Fail'], ['Yes', 'YES'], ['Oh no']], face?: HTMLCanvasElement, isGarbled = !face && random.chance(0.12)) {
+    const value = isGarbled ? garbage(random, 24) : fill(message, date);
     // Wrap long messages on to a second line.
     const words = value.split(' ');
     const lines = [''];
@@ -427,11 +449,18 @@ export function makeHelper(random: Random) {
 
 const ITEMS = ['Programs', 'Documents', 'Settings', 'Find 1999', 'Undo Midnight', 'Help!', 'Run...', 'Run Away...', 'Suspend Belief', 'Shut Down (too late)'];
 
+export const MENU = {main: {left: 22, row: 19}, small: {left: 4, row: 14}};
+
 /** A Begin menu or a right-click menu, with one row selected. */
 export function makeMenu(theme: Theme, random: Random) {
     const isMain = random.chance(0.6);
     const items = isMain ? ITEMS : random.selection.sample(['Open', 'Open With Tongs', 'Cut', 'Paste', 'Delete Century', 'Rename', 'Properties', 'Arrange Icons', 'Refresh', 'Panic'], 6);
-    const [left, row] = isMain ? [22, 19] : [4, 14];
+    return paintMenu(theme, items, {isMain, chosen: random.integer(0, items.length - 1), arrows: isMain ? 4 : 0});
+}
+
+/** Rows at the top with `arrows` lead to another menu. */
+export function paintMenu(theme: Theme, items: string[], {isMain = false, chosen = -1, arrows = 0}) {
+    const {left, row} = MENU[isMain ? 'main' : 'small'];
     const width = left + Math.max(...items.map(item => textWidth(item))) + 40;
     const {canvas, ctx} = makeCanvas(width, items.length * row + 7);
     bevel(ctx, theme, [0, 0, canvas.width, canvas.height]);
@@ -447,12 +476,11 @@ export function makeMenu(theme: Theme, random: Random) {
         text(ctx, 'PORTHOLE 98', 0, 0, theme.titleInk, {bold: true});
         ctx.restore();
     }
-    const chosen = random.integer(0, items.length - 1);
     items.forEach((item, i) => {
         const y = 3 + i * row;
         if (i === chosen) rect(ctx, theme.title[0], left - 1, y, width - left - 3, row);
         text(ctx, item, left + 6, y + (row - 7) / 2, i === chosen ? theme.titleInk : '#000000');
-        if (i < 4 && isMain) text(ctx, '>', width - 14, y + (row - 7) / 2, i === chosen ? theme.titleInk : '#000000');
+        if (i < arrows) text(ctx, '>', width - 14, y + (row - 7) / 2, i === chosen ? theme.titleInk : '#000000');
     });
     return canvas;
 }
