@@ -7,9 +7,13 @@ import {describe, readViews, type View} from './views';
 export type Look = 'finished' | 'close' | 'print';
 
 const files = import.meta.glob<string>('./samples/*.jpg', {query: '?url', import: 'default', eager: true});
-const SAMPLES = [{id: 'depth', name: '3D'}, {id: 'motion', name: 'Motion'}, {id: 'flip', name: 'Flip'}].map(sample => ({
-    ...sample,
-    urls: Object.entries(files).filter(([path]) => path.includes(`/${sample.id}_`)).sort(([a], [b]) => a.localeCompare(b)).map(([path, url]) => ({name: path.split('/').pop()!, url})),
+const filesOf = (set: string) => Object.entries(files).filter(([path]) => path.includes(`/${set}_`)).sort(([a], [b]) => a.localeCompare(b)).map(([path, url]) => ({name: path.split('/').pop()!, url}));
+/** 3D needs a second set for lenses running side to side, with the camera moving up and down. Motion and flips work either way. */
+const SAMPLES = [{id: 'depth', name: '3D', across: 'tilt'}, {id: 'motion', name: 'Motion'}, {id: 'flip', name: 'Flip'}].map(({id, name, across}) => ({
+    id,
+    name,
+    urls: filesOf(id),
+    across: filesOf(across ?? id),
 }));
 const ZIP = Object.values(import.meta.glob<string>('./samples.zip', {query: '?url', import: 'default', eager: true}))[0];
 
@@ -117,7 +121,7 @@ const HTML = `
 </div>
 <div class="looks">${choice('look', [['finished', 'Finished'], ['close', 'Close-up'], ['print', 'Print only']], 'Preview')}</div>
 <p class="caption" id="caption" role="status" hidden></p>
-${tip('images', '<p>Pick them all at once, or drop them on the page. They go in filename order, from the leftmost view to the rightmost, and are cropped to fill the print.</p>')}
+${tip('images', '<p id="images-note"></p>')}
 ${tip('sheet', '<p id="sheet-note"></p>')}
 ${tip('spacing', `<p id="spacing-note"></p>
 <ol>
@@ -234,7 +238,8 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         for (const radio of radios('shape')) radio.checked = radio.value === (now.width >= now.height ? 'landscape' : 'portrait');
         for (const radio of radios('lenses')) radio.checked = radio.value === now.lenses;
         for (const radio of radios('look')) radio.checked = radio.value === look;
-        $('lens-note').textContent = now.lenses === 'vertical' ? 'It changes as you turn it left and right. 3D needs this direction.' : 'It changes as you tip it up and down. Good for flips, but it can’t give depth.';
+        $('images-note').textContent = `Pick them all at once, or drop them on the page. They go in filename order, from the ${now.lenses === 'vertical' ? 'leftmost view to the rightmost' : 'highest view to the lowest'}, and are cropped to fill the print.`;
+        $('lens-note').textContent = now.lenses === 'vertical' ? 'It changes as you turn it left and right. 3D needs this direction.' : 'It changes as you tip it up and down. Good for flips. You can look over and under things, but both eyes see the same view, so it isn’t 3D when held still.';
         $('dpi').value = String(now.dpi);
         $('paper').value = saved.paper;
         put('distance', toSlider(now.distance));
@@ -362,7 +367,7 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
         const pictures = [...list].filter(({type, name}) => type.startsWith('image/') || /\.(jpe?g|png|webp|avif|gif|heic|tiff?)$/i.test(name));
         if (pictures.length) void open(Promise.resolve(pictures.map(file => ({name: file.name, blob: file}))));
     };
-    const openSample = (id: string) => open(Promise.all(SAMPLES.find(sample => sample.id === id)!.urls.map(async ({name, url}) => {
+    const openSample = (id: string) => open(Promise.all(SAMPLES.find(sample => sample.id === id)![saved.setup.lenses === 'vertical' ? 'urls' : 'across'].map(async ({name, url}) => {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`${name} didn't load`);
         return {name, blob: await response.blob()};
@@ -548,8 +553,10 @@ export function makePanel(onPictures: (views: View[], setup: Setup) => void) {
             if (inches >= 1 && inches <= 48) return resize(id === 'width' ? inches : width, id === 'height' ? inches : height);
         } else if (name === 'shape') {
             if ((value === 'landscape') !== isLandscape) return resize(height, width);
-        } else if (name === 'lenses') saved.setup.lenses = value as Setup['lenses'];
-        else if (name === 'look') look = value as Look;
+        } else if (name === 'lenses') {
+            saved.setup.lenses = value as Setup['lenses'];
+            if (sampleId === 'depth') void openSample(sampleId);
+        } else if (name === 'look') look = value as Look;
         else if (id === 'dpi') saved.setup.dpi = Number(value);
         else if (id === 'paper') saved.paper = value;
         else if (id === 'distance') saved.setup.distance = fromSlider(Number(value));

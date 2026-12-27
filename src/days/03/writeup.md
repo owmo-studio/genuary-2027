@@ -18,4 +18,4 @@ A lenticular print hides several pictures under a sheet of tiny lenses, so it mo
 
 ### Samples to print
 
-Three sets come with it, made in Blender: twelve views of a 3D scene, twelve frames of motion and a two-image flip. You can download them from the tool.
+Three sets come with it, made in Blender: twelve views of a 3D scene for each lens direction, twelve frames of motion and a two-image flip. You can download them from the tool.

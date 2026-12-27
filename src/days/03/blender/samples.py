@@ -1,6 +1,6 @@
-"""Renders the three sample sets for the lenticular tool.
+"""Renders the sample sets for the lenticular tool.
 
-blender --background --factory-startup --python-exit-code 1 --python samples.py -- <folder> [depth|motion|flip|all] [scale] [every]
+blender --background --factory-startup --python-exit-code 1 --python samples.py -- <folder> [depth|tilt|motion|flip|all] [scale] [every]
 
 One Blender unit is one inch on a 6 x 4 inch print. The print's surface is the plane y = 0:
 anything nearer the camera (negative y) stands out from the print, and anything behind it sinks in.
@@ -244,15 +244,15 @@ def light(at, target, size, power, tint=(1, 1, 1)):
     obj.rotation_euler = (Vector(target) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
 
 
-def camera(x=0):
-    """Slides sideways without turning, then shifts the lens so the print's surface stays put. That's what keeps y = 0 still in every view."""
+def camera(x=0, z=0):
+    """Slides sideways or up and down without turning, then shifts the lens so the print's surface stays put. That's what keeps y = 0 still in every view."""
     data = bpy.data.cameras.new('camera')
     data.sensor_width = 36
     data.lens = 36 * DISTANCE / PRINT_W
-    data.shift_x = -x / PRINT_W
+    data.shift_x, data.shift_y = -x / PRINT_W, -z / PRINT_W
     obj = bpy.data.objects.new('camera', data)
     bpy.context.collection.objects.link(obj)
-    obj.location = (x, -DISTANCE, 0)
+    obj.location = (x, -DISTANCE, z)
     obj.rotation_euler = (math.pi / 2, 0, 0)
     bpy.context.scene.camera = obj
 
@@ -276,7 +276,7 @@ def room():
     light((0, -1, 6), (0, 1.5, 0), 3, 170)
 
 
-def depth():
+def burst():
     """Tools burst out of the box. They fan out from behind the print's surface to well in front of it."""
     reset()
     room()
@@ -288,9 +288,22 @@ def depth():
     pose(pencil(), -1.55, -.35, -.02, -42, 0, 14)
     pose(screwdriver(), 1.72, -.45, -.12, 46, 0, 12)
     pose(lens(), .06, -1.15, .42, 6, 8, 10)
+
+
+def depth():
+    """For lenses running up and down. The first view is from the left."""
+    burst()
     for i in range(0, VIEWS, EVERY):
-        camera((i / (VIEWS - 1) - .5) * TRACK)
+        camera(x=(i / (VIEWS - 1) - .5) * TRACK)
         render(f'depth_{i + 1:02d}.jpg')
+
+
+def tilt():
+    """The same scene for lenses running side to side. The first view is from above."""
+    burst()
+    for i in range(0, VIEWS, EVERY):
+        camera(z=(.5 - i / (VIEWS - 1)) * TRACK)
+        render(f'tilt_{i + 1:02d}.jpg')
 
 
 def motion():
@@ -337,6 +350,6 @@ def flip():
 
 
 os.makedirs(OUT, exist_ok=True)
-for name, make in (('depth', depth), ('motion', motion), ('flip', flip)):
+for name, make in (('depth', depth), ('tilt', tilt), ('motion', motion), ('flip', flip)):
     if WHICH in (name, 'all'):
         make()
