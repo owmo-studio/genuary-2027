@@ -13,7 +13,7 @@ const vec3 SHARES = vec3(0.31, 0.42, 0.27);
 const float THICK = 0.17, RIM = 0.11;
 
 // How far the darkest grains fall below the rest, matched to a microscope photo at 50x.
-const float UNEVEN = 0.85;
+const float UNEVEN = 2.2, DRIFT = 1.3;
 const float KEPT_RIM = 0.42, KEPT_MIDDLE = 0.70, KEPT_WIDTH = 0.08;
 
 // How far out from its middle a grain starts to fade, how uneven that outline is, and how dark its patches and dust are.
@@ -66,7 +66,10 @@ Grain grainAt(vec2 p) {
     g.absorbs = -log(DYES[int(g.kind)]) / (2.0 * THICK) * (0.55 + 0.9 * random.z);
     // The silver didn't develop evenly either. Most grains come out bright, and some stay quite dark.
     float uneven = float(plateHash(h + 17u).x) / 4294967295.0;
-    g.clears = exp(-UNEVEN * uneven * uneven);
+    // Neighbours also darken together a little, which is what makes the whole plate look grainy from further away.
+    vec2 place = home * ${TILE}.0 + side;
+    float drift = 0.6 * gritAt(place * 0.55 + 0.3) + 0.4 * gritAt(place * 0.23 + 40.7);
+    g.clears = exp(-UNEVEN * uneven * uneven - DRIFT * smoothstep(0.35, 0.85, drift));
     return g;
 }
 
@@ -131,11 +134,12 @@ float silverAt(vec2 p, Grain g) {
     int kind = int(g.kind);
     // A soft lens spreads each point of the photo over many grains, so each grain records a point somewhere close by.
     vec2 spot = vec2(plateHash(uvec3(ivec3(ivec2(floor(p * 2.0)), 11) + 100000)).xy) / 4294967295.0;
-    uv += SOFTNESS * sqrt(-2.0 * log(spot.x + 1e-6)) * vec2(cos(6.2832 * spot.y), sin(6.2832 * spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
+    float reach = gritCell(floor(p * 2.0) + 7000.0) < HALO ? 7.0 : 1.0;
+    uv += SOFTNESS * reach * sqrt(-2.0 * log(spot.x + 1e-6)) * vec2(cos(6.2832 * spot.y), sin(6.2832 * spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
     vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
-    float clear = (0.01 * CLEAREST + 0.97 * CLEAREST * pow(exposed, CONTRAST)) * g.clears;
+    float clear = (0.01 * CLEAREST + 0.97 * CLEAREST * pow(liftTone(exposed), CONTRAST)) * g.clears;
     // Little light got past the carbon, so the film behind it stays dark.
     clear *= smoothstep(0.03, -0.05, g.edge);
     return specksAt(p, clear);
