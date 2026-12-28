@@ -12,6 +12,8 @@ if (!writeup) throw new Error(`Day ${day.day} needs a writeup.md beside its sket
 const {Content} = await render(writeup);
 const tag = writeup.data.tag ?? (writeup.data.algorithmic && 'algorithmic art');
 const tools = ['@owmo/engine', ...writeup.data.libraries];
+const refresh = writeup.data.algorithmic ? 'New artwork' : 'Refresh';
+const folder = `src/${day.source}`;
 ---
 
 <Page title={`${day.label} | Genuary 2027`} description={`Owen Moore's entry for Genuary 2027, day ${day.day}: ${day.prompt}.`}>
@@ -26,13 +28,11 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
             {day.detail && <p class="subtitle">{day.detail}</p>}
         </div>
         <div class="actions">
-            <button class="button" type="button" id="refresh">
+            <button class="button icon" type="button" id="refresh" aria-label={refresh} title={refresh}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3.4h-3.4" /></svg>
-                {writeup.data.algorithmic ? 'new artwork' : 'refresh'}
             </button>
-            <a class="button quiet" href={day.sketchHref}>
+            <a class="button icon" href={day.sketchHref} aria-label="Full window" title="Full window">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
-                full window
             </a>
         </div>
     </section>
@@ -44,6 +44,16 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
             <dl class="facts">
                 <dt>Made with</dt>
                 <dd>{tools.map(tool => <code>{tool}</code>)}</dd>
+                {day.isMade && (
+                    <>
+                        <dt>Code</dt>
+                        <dd>
+                            <a href={`https://github.com/owmo-studio/genuary-2027/tree/main/${folder}`} target="_blank" rel="noopener" title="See the code on GitHub (opens in a new window)">
+                                {folder} ↗
+                            </a>
+                        </dd>
+                    </>
+                )}
                 <dt>Prompt by</dt>
                 <dd>{day.credits.map(({name, href}, i) => <>{i > 0 && ' and '}<a href={href}>{name}</a></>)}</dd>
             </dl>
