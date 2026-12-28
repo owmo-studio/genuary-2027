@@ -24,7 +24,7 @@ Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't
 
 - **Evenings got a reason.** A birthday, an argument, cards, the first night in a new home. Each one decides what's on the table.
 - **Then they got an order.** Side by side they were scenes. In sequence, with the same plates, chairs and cat, they became two people's years.
-- **The cloth started to remember.** Spills and glass rings from earlier evenings stay on it, faded, so the last table still shows the crowded ones.
+- **The room started to remember.** Spills and glass rings from earlier evenings stay on the cloth, faded, so the last table still shows the crowded ones. After an argument, one chair never matches the others again.
 
 Plenty was only wrong: napkins that looked like cabbages, a fish like a duck, a cat like a pumpkin and steel like plaster. All were redrawn.
 
@@ -32,7 +32,7 @@ The feeling, if there is one, isn't in the code. I set out the evidence, and you
 
 ## features
 
-![A cat asleep in a moving box, a child's drawing beside an old stain, a glass broken in an argument, and a white cloth with two faded stains](./evidence.jpg)
+![A cat asleep in a moving box, a child's drawing beside an old stain, a glass broken in an argument, and a white cloth with two old stains](./evidence.jpg)
 
 ### What a life looks like
 

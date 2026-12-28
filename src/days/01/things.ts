@@ -200,7 +200,7 @@ export const THINGS = {
             cover = max(max(rim * .8, wet * .93), max(max(foot, dregs * .9), max(kiss * .85, .07 * fill(r - R))));
             body = fill(r - R); gloss = 1.; solid = .2 + .4 * wet;
             float bowl = r / R;
-            return a[4] * (.72 + .28 * smoothstep(.75, 1., bowl)) - (1. - bowl * bowl) * .004;
+            return a[4] * (.92 + .08 * smoothstep(.75, 1., bowl)) - (1. - bowl * bowl) * .004;
         }`,
 
     fork: `

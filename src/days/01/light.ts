@@ -58,7 +58,7 @@ uniform int which;
 void main() {
     vec2 p = toRoom(gl_FragCoord.xy / screen); float z = shapeAt(p, 0.).r;
     vec3 to = flames[which].xyz - vec3(p, z); float flat_ = max(length(to.xy), 1e-4);
-    result = vec4(shadow(p, z + .0014, to.xy / flat_, to.z / flat_, flat_ - .012, .16, grain(gl_FragCoord.xy)));
+    result = vec4(shadow(p, z + .0014, to.xy / flat_, to.z / flat_, flat_ - .017, .16, grain(gl_FragCoord.xy)));
 }`;
 
 const LIGHT = `${COMMON}
@@ -185,7 +185,7 @@ function lightAt(night: number, side: number, season: number) {
     const strength = isMoon ? smooth(0.3, 0.42, night) * (1 - smooth(0.58, 0.67, night)) : smooth(0.71, 0.86, night);
     const colour = isMoon ? [0.19, 0.28, 0.46] : mix3([2.9, 1.05, 0.3], mix3([2.75, 2.2, 1.6], [2.95, 2.1, 1.2], season), smooth(0.74, 1, night));
     const height = isMoon ? lerp(0.45, 0.7, along) : lerp(0.13, lerp(0.29, 0.46, season), along);
-    const angle = isMoon ? lerp(2.2, 2.75, along) : lerp(2.95, 2.45, along);
+    const angle = isMoon ? lerp(2.2, 2.75, along) : lerp(2.95, lerp(2.2, 2.65, season), along);
     const direction = [Math.cos(angle) * side * Math.cos(height), Math.sin(angle) * Math.cos(height), Math.sin(height)];
     return {sky, beam: colour.map(value => value * strength), direction, leaves: (isMoon ? 0.55 : 0.9) * smooth(0.1, 0.5, season), drift: along};
 }

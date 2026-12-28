@@ -16,10 +16,15 @@ export function makeYears(random: Random): (number: number) => Evening {
         const before = makeHome(luck.fork('before'));
         const home = makeHome(luck.fork('home'), true);
         const hasCat = luck.chance(0.65);
+        let broken = false;
         const add = (occasion: Occasion, count: number, more: Partial<Plan> = {}) => {
-            plans.push({occasion, count, home, cat: hasCat && luck.chance(0.75), child: false, absent: false, ...more});
+            plans.push({occasion, count, home, cat: hasCat && luck.chance(0.75), child: false, absent: false, old: false, broken, ...more});
         };
-        const maybe = (chance: number, ...evening: Parameters<typeof add>) => luck.chance(chance) && add(...evening);
+        const maybe = (chance: number, ...evening: Parameters<typeof add>) => {
+            const happens = luck.chance(chance);
+            if (happens) add(...evening);
+            return happens;
+        };
 
         // How it starts.
         add('date', 2, {home: before, cat: false});
@@ -35,20 +40,20 @@ export function makeYears(random: Random): (number: number) => Evening {
             add('birthday', luck.integer(4, 6), {child});
             maybe(0.7, 'supper', luck.integer(4, 7), {child});
         }
-        maybe(0.6, 'argument', luck.integer(3, 5), {child});
+        if (maybe(0.6, 'argument', luck.integer(3, 5), {child})) broken = true;
         add('supper', luck.integer(5, 7), {child: child && luck.chance(), absent: luck.chance(0.35)});
 
         // How it ends.
         const ending = luck.selection.weightedPick([{value: 'alone', weight: 45}, {value: 'everyone', weight: 30}, {value: 'two', weight: 25}]);
         if (ending === 'everyone') {
             // Three generations, if it went that way.
-            add('birthday', 7, {child: true});
+            add('birthday', 7, {child: true, old: true});
         } else if (ending === 'two') {
-            add('date', 2);
+            add('date', 2, {old: true});
         } else {
             // One place is still laid. The next time it isn't.
-            add('supper', 2, {absent: true, cat: hasCat});
-            add('alone', 1, {cat: hasCat});
+            add('supper', 2, {absent: true, old: true, cat: hasCat});
+            add('alone', 1, {old: true, cat: hasCat});
         }
     }
 
