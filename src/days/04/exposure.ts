@@ -20,6 +20,8 @@ export interface Exposure {
     lift: number;
     /** Light that the plate misses in the shadows, behind orange, green and violet grains. */
     shadow: [number, number, number];
+    /** Light that still gets through the blackest silver, behind each colour of grain. It tints the shadows. */
+    fog: [number, number, number];
     /** How much light each colour of grain lets the silver record. Uneven numbers give the whole plate a cast. */
     cast: [number, number, number];
     /** The clearest that the silver gets, so highlights stay below white. */
@@ -31,13 +33,16 @@ export interface Exposure {
 }
 
 const PLAIN: Exposure = {
-    contrast: 1.35, purity: 1, glow: 1, mute: 1, olive: 0, crimson: 0, fire: 0, lift: 0, shadow: [0, 0, 0], cast: [1, 1, 1], clearest: 1, soft: 0, halo: 0,
+    contrast: 1.35, purity: 1, glow: 1, mute: 1, olive: 0, crimson: 0, fire: 0, lift: 0, shadow: [0, 0, 0], fog: [0.01, 0.01, 0.01], cast: [1, 1, 1], clearest: 1, soft: 0, halo: 0,
 };
 
 export const EXPOSURES = {
     plain: PLAIN,
-    /** Reds and violets glow against quiet greens, with little cast. */
-    garden: {...PLAIN, fire: 1.5, lift: 0.9, halo: 0.12, crimson: 0.05, contrast: 1.45, purity: 2.3, glow: 1.5, mute: 0.6, shadow: [0.006, 0.01, 0.014], cast: [1.03, 1, 0.95], soft: 0.0012},
+    /** The main look, tuned towards real Autochromes: glowing reds, olive greens, warm shadows and creamy highlights. */
+    garden: {
+        contrast: 1.45, purity: 2.3, glow: 1.4, mute: 1.1, olive: 0.45, crimson: 0.16, fire: 1.3, lift: 1.6,
+        shadow: [0.002, 0.003, 0.007], fog: [0.01, 0.008, 0.002], cast: [1.04, 1.02, 0.79], clearest: 1, soft: 0.0012, halo: 0.12,
+    },
     /** Deep brown shadows, glowing oranges and olive greens. */
     ember: {...PLAIN, fire: 1.4, lift: 0.7, halo: 0.14, crimson: 0.02, contrast: 1.6, purity: 2.3, glow: 1.5, mute: 0.55, olive: 0.5, shadow: [0.004, 0.012, 0.019], cast: [1.14, 0.96, 0.8], clearest: 0.93, soft: 0.0016},
     /** A pink veil over the light parts, with soft contrast. */
@@ -50,16 +55,17 @@ const list = (v: number[]) => `vec3(${v.map(n => n.toFixed(4)).join(', ')})`;
 
 export const exposureGLSL = (e: Exposure) => /* glsl */ `
 const float CONTRAST = ${e.contrast.toFixed(4)}, CLEAREST = ${e.clearest.toFixed(4)}, SOFTNESS = ${e.soft.toFixed(6)}, PURITY = ${e.purity.toFixed(4)}, HALO = ${e.halo.toFixed(4)};
-const vec3 MISSED = ${list(e.shadow)}, CAST = ${list(e.cast)};
+const vec3 MISSED = ${list(e.shadow)}, CAST = ${list(e.cast)}, FOG = ${list(e.fog)};
 
 // The photo's colours as they reach the plate.
 vec3 toneScene(vec3 c) {
     float grey = dot(c, vec3(0.2126, 0.7152, 0.0722)), most = max(c.r, max(c.g, c.b));
     float green = clamp((c.g - max(c.r, 0.75 * c.b)) / max(most, 1e-4) * 3.0, 0.0, 1.0);
+    // Deep reds only. Gold has far more green in it, and has to stay golden.
+    float red = smoothstep(0.2, 0.06, c.g / max(c.r, 1e-4)) * smoothstep(0.5, 0.2, c.b / max(c.r, 1e-4));
     c = max(grey + (c - grey) * mix(${e.glow.toFixed(4)}, ${e.mute.toFixed(4)}, green), vec3(0.0));
     c.r += ${Math.max(e.olive, 0).toFixed(4)} * green * c.g * 0.6;
     c.b += ${Math.max(-e.olive, 0).toFixed(4)} * green * c.g * 0.6;
-    float red = smoothstep(0.35, 0.1, c.g / max(c.r, 1e-4)) * smoothstep(0.5, 0.2, c.b / max(c.r, 1e-4));
     c.b += ${e.crimson.toFixed(4)} * red * c.r;
     c.r *= 1.0 + ${e.fire.toFixed(4)} * red * smoothstep(0.7, 0.1, c.r);
     return c;

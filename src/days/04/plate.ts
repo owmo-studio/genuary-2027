@@ -139,7 +139,7 @@ float silverAt(vec2 p, Grain g) {
     vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
-    float clear = (0.01 * CLEAREST + 0.97 * CLEAREST * pow(liftTone(exposed), CONTRAST)) * g.clears;
+    float clear = (FOG[kind] + 0.97 * CLEAREST * pow(liftTone(exposed), CONTRAST)) * g.clears;
     // Little light got past the carbon, so the film behind it stays dark.
     clear *= smoothstep(0.03, -0.05, g.edge);
     return specksAt(p, clear);
