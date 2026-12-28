@@ -555,7 +555,9 @@ export const THINGS = {
         float shape(vec2 p) {
             p *= 1.08; p.y *= 1.1;
             float t = atan(p.y, p.x), r = length(p);
-            float fur = noise(vec2(t * 26. + r * 60., r * 200.)) * .45 + noise(p * 380.) * .55;
+            // Hair lies along the body, sweeping slightly outwards.
+            float sweep = r + t * .006 + .006 * fbm(p * 45.);
+            float fur = noise(vec2(t * 11., sweep * 620.)) * .5 + noise(vec2(t * 24. + 7., sweep * 1100.)) * .3 + noise(p * 300.) * .2;
             // The spine is most of a circle, thick at the hips and narrower at the shoulders.
             float along = clamp((t + 2.5) / 5., 0., 1.), thick = mix(.052, .041, along) + .006 * sin(along * 6.);
             float ends = max(abs(t) - 2.5, 0.) * r;
@@ -563,8 +565,8 @@ export const THINGS = {
             float belly = r - .062;
             float d = min(spine, belly);
             float h = max(.105 * dome(spine, thick), .052);
-            float bands = fbm(vec2(t * 5.5, r * 9.)) * .7 + .3 * noise(vec2(t * 15., r * 22.));
-            color = mix(c1, c2, smoothstep(.46, .6, bands) * smoothstep(.045, .085, r) * .75);
+            float bands = fbm(vec2(t * 4.2 + 9. * r + 1.6 * fbm(p * 30.), r * 16.)) * .75 + .25 * fur;
+            color = mix(c1, c2, smoothstep(.42, .62, bands) * smoothstep(.04, .08, r) * .6);
             color = mix(color, c3, smoothstep(.055, .015, r) * .22);
             color *= .72 + .5 * fur;
             // The tail comes round the outside.

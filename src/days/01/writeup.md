@@ -7,7 +7,7 @@ algorithmic: true
 
 Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't make compelling work because it has no emotions. Everything here, from the subject to this write-up, was my choice.
 
-![Six evenings from one life: a first dinner, a pizza among moving boxes, a night with a new baby, an argument, the first dinner again years later, and a new couple's first dinner](./years.jpg)
+![Six evenings from one life: a first dinner, a pizza among moving boxes, a night with a new baby, an argument, a place laid for someone who didn't come, and the first dinner again, years later](./years.jpg)
 
 ## how I got here
 
@@ -45,7 +45,7 @@ Every life starts with a first dinner and a move. After that it varies: friends,
 | Someone never came | A clean plate, a folded napkin and a chair still tucked in. The morning light ends there |
 | Someone left early | A chair pushed well back, a glass still mostly full and a napkin dropped on the food |
 | Two people stayed talking | Chairs turned to each other, glasses close, and orange peel, cards or coffee between them |
-| There was a new baby | No dinner. Coffee after coffee, a bottle, tiny socks and toast with one bite taken |
+| There was a new baby | No dinner. Coffee after coffee gone cold, a bottle, tiny socks and toast with one bite taken |
 | There was a child | Peas moved to the rim, crayons, and a drawing of everyone who was expected |
 | There was an argument | A chair on its back, a broken glass, tall candles and most of the bread |
 | They had just moved in | Boxes for chairs, paper cups, new keys and a pizza. The cat has found the empty box |
