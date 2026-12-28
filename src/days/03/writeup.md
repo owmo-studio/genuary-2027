@@ -59,28 +59,27 @@ In Blender, work at the size of the print, with 1 unit as 1 inch. Decide what sh
 The space a camera sees is a pyramid, called its **frustum**. Turning the cameras inward gives each one a differently tilted frame, so things near the sides change size and height from view to view, which is hard on the eyes. Skewing the frustums instead keeps one flat frame for every view, and that frame is the paper.
 
 1. Place the cameras your viewing distance away from the focal plane.
-2. Spread them evenly from left to right, over about a sixth of that distance. More gives stronger depth, but blurs whatever is far from the focal plane. A fifth is about the most to try.
+2. Spread them evenly from left to right, over about a sixth of that distance. So the outer cameras sit a twelfth of it to each side of the centre: for 3 ft, that's 3 in left and 3 in right. More gives stronger depth, but blurs whatever is far from the focal plane. A fifth is about the most to try.
 3. Point them all straight ahead.
-4. Set the focal length and Shift X, so every camera frames the same rectangle on the focal plane. This is what makes the frustum skewed, or **off-axis**.
+4. Set the focal length and Shift X, so every camera frames the same rectangle on the focal plane. This is what makes the frustum skewed, or **off-axis**. Set the camera's **Sensor Fit** to Horizontal first, so the numbers work for tall prints too.
 
-For a print 6 in wide, with a 36 mm sensor:
+Three distances are easy to mix up:
 
-| Seen from | Focal length | Camera travel | Shift X, first to last |
-| --- | --- | --- | --- |
-| 14 in | 84 mm | 2.4 in | 0.2 to −0.2 |
-| 2 ft | 144 mm | 4 in | 0.33 to −0.33 |
-| 3 ft | 216 mm | 6 in | 0.5 to −0.5 |
+- **First to last:** the whole spread, from the left-most camera to the right-most.
+- **Interaxial:** the gap between one camera and the next. Blender's stereo settings call it Interocular Distance.
+- **Interocular:** the gap between a person's eyes, about 2.5 in. You don't set this one.
 
-For any other size:
+This works out the numbers for your print:
 
-- **Focal length** = 36 × distance ÷ print width
-- **Shift X** = camera position ÷ print width, with the sign flipped
+<camera-calculator></camera-calculator>
 
-If your scene isn't at print scale, multiply every distance by the same amount. The focal length and shift stay the same.
+If your scene isn't at the size of the print, enter how wide the frame is at the focal plane, in Blender units. The script adds one camera that moves to the next view on each frame, looking along +Y with the focal plane at the origin. Paste it into Blender's Text Editor, run it, then set the render size to your print's shape and render the animation.
+
+The sums are simple if you'd rather do them by hand. Focal length is 36 × distance ÷ print width, and Shift X is the camera's position ÷ print width, with the sign flipped.
 
 ### 5. Render and load the views
 
-Render one image per camera, numbered from the left. Before loading them, flick between the first and last:
+Render one image per view, numbered from the left. Before loading them, flick between the first and last:
 
 - **What's on the focal plane** should stay still. If it moves, check Shift X.
 - **Nearer things** should slide left, and further things right. If it's the other way round, the order is reversed.

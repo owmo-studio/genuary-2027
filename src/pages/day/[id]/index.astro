@@ -36,7 +36,7 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
         </div>
     </section>
 
-    <article class="split frame">
+    <article class="split frame" data-source={day.source}>
         <aside>
             <h2>write-up</h2>
             {writeup.data.algorithmic && <p class="tag">algorithmic art</p>}
@@ -55,4 +55,8 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
     // Every load of the sketch draws a new seed. Reloading only the frame makes a new artwork, or runs the same one again.
     const stage = document.querySelector<HTMLIFrameElement>('.stage')!;
     document.querySelector('#refresh')!.addEventListener('click', () => stage.contentWindow!.location.reload());
+
+    // A write-up can bring its own code, such as a calculator, in a writeup.ts beside it.
+    const extras = import.meta.glob('../../../days/*/writeup.ts');
+    void extras[`../../../${document.querySelector<HTMLElement>('article')!.dataset.source}/writeup.ts`]?.();
 </script>
