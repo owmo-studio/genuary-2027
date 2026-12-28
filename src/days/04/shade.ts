@@ -5,7 +5,13 @@ import {PLATE_GLSL} from './plate';
 const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
 
-/** The plain version: each sample looks straight through one grain, with no bending, scattering or leaking. */
+/** Pixels along the side of each square that is drawn at a time, so that a large picture can't lock up the graphics card. */
+const SQUARE = 256;
+
+/**
+ * Each sample looks straight through one grain, with no bending, scattering or leaking. Returns the number of squares
+ * to draw, and a function that draws one of them, counted from the top left.
+ */
 export function shadePlate(gl: WebGL2RenderingContext, grains: Grains, photo: ImageBitmap, look: Look, {samples = 64, plate = false} = {}) {
     const [x, y] = middleOf(look);
     const compile = (type: number, source: string) => {
@@ -30,7 +36,7 @@ void main() {
         vec2 jitter = fract(vec2(0.7548777, 0.5698403) * float(i) + turn);
         vec2 p = (gl_FragCoord.xy + jitter - 0.5 - size * 0.5) / size.y * ${look.tall.toFixed(2)} + vec2(${x.toFixed(3)}, ${y.toFixed(3)});
         Grain g = grainAt(p);
-        ${plate ? 'sum += vec3(1.6 * silverAt(p, g));' : 'if (g.edge < 0.0) sum += backlight() * silverAt(p, g) * throughGrain(p, g);'}
+        ${plate ? 'g.clears = 1.0; sum += vec3(silverAt(p, g));' : 'if (g.edge < 0.0) sum += backlight() * silverAt(p, g) * throughGrain(p, g);'}
     }
     colour = vec4(showLinear(sum / ${samples}.0), 1.0);
 }`));
@@ -52,5 +58,14 @@ void main() {
     const {width, height} = gl.canvas;
     gl.viewport(0, 0, width, height);
     gl.uniform2f(gl.getUniformLocation(program, 'size'), width, height);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.SCISSOR_TEST);
+    const across = Math.ceil(width / SQUARE);
+    return {
+        squares: across * Math.ceil(height / SQUARE),
+        draw(square: number) {
+            const bottom = height - (Math.floor(square / across) + 1) * SQUARE;
+            gl.scissor((square % across) * SQUARE, bottom, SQUARE, SQUARE);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        },
+    };
 }

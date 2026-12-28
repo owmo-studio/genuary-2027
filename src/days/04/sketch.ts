@@ -1,4 +1,3 @@
-import {CONTEXT_ATTRIBUTES, type Renderer} from '@owmo/path-marcher';
 import {defineSketch} from '../../lib/sketch';
 import sample from '../03/samples/depth_06.jpg?url';
 import {writePng} from '../03/png';
@@ -6,27 +5,26 @@ import {makeGrains} from './grains';
 import {makePanel, type PanelState} from './panel';
 import {inches, readPhoto, wholePlate, type Photo} from './photo';
 import {shadePlate} from './shade';
-import {tracePlate} from './trace';
 
-/** Samples per pixel. The noise is well below the grain by then. */
+/** Samples per pixel. Each one looks at a different spot, and a pixel covers several grains. */
 const SAMPLES = 256;
 
 interface Lit {
     canvas: HTMLCanvasElement;
-    renderer?: Renderer;
+    gl: WebGL2RenderingContext;
     dpi: number;
-    /** Samples that every pixel has so far. */
-    samples: number;
-    share: number;
-    /** Milliseconds since the first pass, and the share that was done by then. Starting up is slow, so it isn't counted. */
-    spent: number;
-    from: number;
+    squares: number;
+    draw(square: number): void;
+    /** Squares drawn so far. */
+    drawn: number;
+    /** Signals when the graphics card has caught up. */
+    busy?: WebGLSync;
 }
 
 const makeContext = (width: number, height: number) => {
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = [width, height];
-    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    const gl = canvas.getContext('webgl2', {antialias: false, depth: false, preserveDrawingBuffer: true});
     if (!gl) throw Error('This browser can’t draw the plate. It needs WebGL 2.');
     return {canvas, gl};
 };
@@ -44,35 +42,24 @@ export default defineSketch({
         let isSaving = false;
         let isSample = false;
         let isStale = true;
-        let before = 0;
         let problem = '';
         let reading = 0;
 
         const release = () => {
-            lit?.renderer?.dispose();
             if (lit) letGo(lit.canvas);
             lit = undefined;
         };
-        /** Frees what the path tracer used. The picture stays on its canvas. */
-        const finish = (done: Lit) => {
-            done.renderer?.dispose();
-            done.renderer = undefined;
-        };
+        const isDone = () => !!lit && lit.drawn === lit.squares && !lit.busy;
 
-        const minutes = (ms: number) => (ms < 50_000 ? `about ${Math.max(5, Math.ceil(ms / 5000) * 5)} seconds left` : `about ${Math.round(ms / 60_000) || 1} min left`);
         const state = (): PanelState => {
-            if (problem) return {message: problem, isProblem: true, next: 'upload', canRender: !!photo, canExport: !!lit?.samples && !lit.renderer};
+            if (problem) return {message: problem, isProblem: true, next: 'upload', canRender: !!photo, canExport: isDone()};
             if (!photo) return {message: 'Opening the photo…', canRender: false, canExport: false};
             if (isSaving) return {message: 'Saving the picture…', canRender: false, canExport: false};
-            if (lit?.renderer) {
-                const left = lit.spent > 3000 ? `, ${minutes((lit.spent / (lit.share - lit.from)) * (1 - lit.share))}` : '';
-                return {message: `Sample ${Math.min(SAMPLES, lit.samples + 1)} of ${SAMPLES}${left}`, canRender: false, canExport: false, progress: lit.share};
-            }
+            if (lit && !isDone()) return {message: 'Rendering…', canRender: false, canExport: false, progress: lit.drawn / lit.squares};
             const dpi = panel.dpi();
             const about = `${photo.size.join(' × ')} px, about ${inches(photo, dpi).map(side => Number(side.toFixed(1))).join(' × ')} in at ${dpi} dpi`;
             if (!lit) return {message: `${isSample ? 'Sample photo, ' : ''}${about}${photo.isShrunk ? ' (made smaller to fit)' : ''}`, next: isSample ? 'upload' : 'render', canRender: true, canExport: false};
-            if (lit.dpi !== dpi) return {message: `This was rendered at ${lit.dpi} dpi. Render again for ${dpi} dpi.`, next: 'render', canRender: true, canExport: true};
-            return {message: lit.samples < SAMPLES ? `Stopped at sample ${lit.samples} of ${SAMPLES}` : `Finished, ${about}`, next: 'export', canRender: true, canExport: true};
+            return {message: `Finished, ${about}`, next: 'export', canRender: true, canExport: true};
         };
 
         const fail = (error: unknown) => {
@@ -89,29 +76,17 @@ export default defineSketch({
                 try {
                     const dpi = panel.dpi();
                     const {canvas: own, gl} = makeContext(...photo.size);
-                    const next: Lit = {canvas: own, dpi, samples: 0, share: 0, spent: 0, from: 0};
-                    next.renderer = tracePlate(gl, grains, photo.image, wholePlate(photo, dpi), {
-                        samples: SAMPLES,
-                        onProgress: share => (next.share = share),
-                        onSweep: samples => {
-                            if (!next.samples) next.from = next.share;
-                            next.samples = samples;
-                        },
-                    });
-                    lit = next;
+                    lit = {canvas: own, gl, dpi, drawn: 0, ...shadePlate(gl, grains, photo.image, wholePlate(photo, dpi), {samples: SAMPLES})};
                 } catch (error) {
                     fail(error);
                 }
             },
-            stop() {
-                if (!lit) return;
-                // Before the first pass is done there is nothing to keep.
-                if (!lit.samples) return release();
-                finish(lit);
-            },
             export: () => void save(),
-            // A different size in inches has a different number of grains. A finished picture stays until the next render.
-            dpi: () => (isStale = true),
+            // A different size in inches has a different number of grains, so any picture is out of date.
+            dpi() {
+                release();
+                isStale = true;
+            },
         });
 
         async function expose(name: string, blob: Blob, sample = false) {
@@ -131,7 +106,7 @@ export default defineSketch({
         }
 
         async function save() {
-            if (!lit || !photo || isSaving) return;
+            if (!lit || !photo || isSaving || !isDone()) return;
             isSaving = true;
             const {canvas: picture, dpi} = lit;
             try {
@@ -170,21 +145,14 @@ export default defineSketch({
         let resized = 0;
         engine.entityManager.register({
             execute({resolution: {width, height, devicePixelRatio: dpr}}) {
-                const now = performance.now();
-                const passed = now - before;
-                before = now;
-                if (lit?.renderer) {
-                    // A hidden tab doesn't render, so long gaps don't count towards the estimate.
-                    if (lit.samples) lit.spent += Math.min(passed, 2000);
-                    try {
-                        if (lit.renderer.step()) {
-                            lit.samples = SAMPLES;
-                            finish(lit);
-                        }
-                    } catch (error) {
-                        release();
-                        fail(error);
-                    }
+                if (lit?.busy && lit.gl.getSyncParameter(lit.busy, lit.gl.SYNC_STATUS) === lit.gl.SIGNALED) {
+                    lit.gl.deleteSync(lit.busy);
+                    lit.busy = undefined;
+                }
+                if (lit && !lit.busy && lit.drawn < lit.squares) {
+                    lit.draw(lit.drawn++);
+                    lit.busy = lit.gl.fenceSync(lit.gl.SYNC_GPU_COMMANDS_COMPLETE, 0) ?? undefined;
+                    lit.gl.flush();
                 }
                 panel.show(state());
 
@@ -204,7 +172,8 @@ export default defineSketch({
                     try {
                         if (silver) letGo(silver);
                         const made = makeContext(w, h);
-                        shadePlate(made.gl, grains, photo.image, wholePlate(photo, panel.dpi()), {samples: 24, plate: true});
+                        const {squares, draw} = shadePlate(made.gl, grains, photo.image, wholePlate(photo, panel.dpi()), {samples: 256, plate: true});
+                        for (let i = 0; i < squares; i++) draw(i);
                         silver = made.canvas;
                     } catch (error) {
                         silver = undefined;
@@ -212,8 +181,9 @@ export default defineSketch({
                     }
                 }
                 ctx.imageSmoothingQuality = 'high';
-                const shown = lit?.samples ? lit.canvas : silver;
-                if (shown) ctx.drawImage(shown, x, y, w, h);
+                // What isn't rendered yet is see-through, so the colour spreads over the silver plate.
+                if (silver) ctx.drawImage(silver, x, y, w, h);
+                if (lit) ctx.drawImage(lit.canvas, x, y, w, h);
             },
             destroy() {
                 reading++;

@@ -12,7 +12,7 @@ export interface Photo {
     isShrunk: boolean;
 }
 
-/** The longest side to render. The path tracer keeps several full-size images, so more could run out of graphics memory. */
+/** The longest side to render. Bigger ones could run out of graphics memory. */
 const LONGEST = 4096;
 
 /** Reads a photo without sending it anywhere. */
@@ -40,7 +40,7 @@ export const wholePlate = (photo: Photo, dpi: number): Look => ({
     plate: inches(photo, dpi),
     middle: [0.5, 0.5],
     tall: inches(photo, dpi)[1] * GRAINS_PER_INCH,
-    light: 23.5,
+    light: 22,
     exposure: EXPOSURES.worn,
     dyes: 'worn',
 });

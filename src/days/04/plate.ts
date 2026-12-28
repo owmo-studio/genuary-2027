@@ -19,7 +19,7 @@ const vec3 SHARES = vec3(0.31, 0.42, 0.27);
 const float THICK = 0.17, RIM = 0.11;
 
 // How far the darkest grains fall below the rest, matched to a microscope photo at 50x.
-const float UNEVEN = 2.2, DRIFT = 1.3;
+const float UNEVEN = 2.2, DARKER = 1.3;
 const float KEPT_RIM = 0.42, KEPT_MIDDLE = 0.70, KEPT_WIDTH = 0.08;
 
 // How far out from its middle a grain starts to fade, how uneven that outline is, and how strong its fine grit is.
@@ -72,10 +72,10 @@ Grain grainAt(vec2 p) {
     g.absorbs = -log(SHOWN[int(g.kind)]) / (2.0 * THICK) * (0.55 + 0.9 * random.z);
     // The silver didn't develop evenly either. Most grains come out bright, and some stay quite dark.
     float uneven = float(plateHash(h + 17u).x) / 4294967295.0;
-    // Neighbours also darken together a little, which is what makes the whole plate look grainy from further away.
-    vec2 place = home * ${TILE}.0 + side;
-    float drift = 0.6 * gritAt(place * 0.55 + 0.3) + 0.4 * gritAt(place * 0.23 + 40.7);
-    g.clears = exp(-UNEVEN * uneven * uneven - DRIFT * smoothstep(0.35, 0.85, drift));
+    // A few are darker still. Every grain gets its own amount, because neighbours that darken together make clumps, and
+    // those stay visible from much further away than single grains do.
+    float darker = float(plateHash(h + 41u).x) / 4294967295.0;
+    g.clears = exp(-UNEVEN * uneven * uneven - DARKER * pow(max(darker - 0.2, 0.0) / 0.8, 1.45));
     return g;
 }
 
