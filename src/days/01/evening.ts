@@ -686,6 +686,8 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         });
         stains.push(stain);
     }
+    // Wet cloth is never paler than dry cloth.
+    for (const mark of things.filter(({kind}) => kind === 'spill' || kind === 'ring')) mark.c[2] = mark.c[2].map((value, i) => Math.min(value, cloth[0][i] * 0.5)) as Colour;
     for (const stain of stains) {
         things.splice(things.indexOf(stain), 1);
         things.splice(things.findIndex(thing => thing.kind === 'table') + 1, 0, stain);

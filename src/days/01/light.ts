@@ -177,13 +177,13 @@ const mix3 = (a: number[], b: number[], t: number) => a.map((value, i) => lerp(v
 
 /** One night, from the last of the candles to the morning. `night` runs from 0 to 1. */
 function lightAt(night: number, side: number, season: number) {
-    let sky = mix3([0.022, 0.03, 0.058], [0.014, 0.024, 0.054], smooth(0, 0.35, night));
+    let sky = mix3([0.022, 0.03, 0.058], [0.036, 0.056, 0.108], smooth(0.08, 0.36, night));
     sky = mix3(sky, [0.12, 0.17, 0.26], smooth(0.58, 0.76, night));
     sky = mix3(sky, [0.15, 0.195, 0.29], smooth(0.76, 1, night));
     const isMoon = night < 0.68;
-    const along = isMoon ? smooth(0.28, 0.68, night) : smooth(0.7, 1, night);
-    const strength = isMoon ? smooth(0.3, 0.42, night) * (1 - smooth(0.58, 0.67, night)) : smooth(0.71, 0.86, night);
-    const colour = isMoon ? [0.19, 0.28, 0.46] : mix3([2.9, 1.05, 0.3], mix3([2.75, 2.2, 1.6], [2.95, 2.1, 1.2], season), smooth(0.74, 1, night));
+    const along = isMoon ? smooth(0.24, 0.68, night) : smooth(0.7, 1, night);
+    const strength = isMoon ? smooth(0.24, 0.36, night) * (1 - smooth(0.58, 0.67, night)) : smooth(0.71, 0.86, night);
+    const colour = isMoon ? [0.27, 0.39, 0.62] : mix3([2.9, 1.05, 0.3], mix3([2.75, 2.2, 1.6], [2.95, 2.1, 1.2], season), smooth(0.74, 1, night));
     const height = isMoon ? lerp(0.45, 0.7, along) : lerp(0.13, lerp(0.29, 0.46, season), along);
     const angle = isMoon ? lerp(2.2, 2.75, along) : lerp(2.95, lerp(2.2, 2.65, season), along);
     const direction = [Math.cos(angle) * side * Math.cos(height), Math.sin(angle) * Math.cos(height), Math.sin(height)];
