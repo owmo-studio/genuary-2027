@@ -27,6 +27,7 @@ export function makeYears(random: Random): (number: number) => Evening {
         };
 
         // How it starts.
+        const first = plans.length;
         add('date', 2, {home: before, cat: false});
         add('moving', 2, {cat: hasCat});
 
@@ -49,7 +50,8 @@ export function makeYears(random: Random): (number: number) => Evening {
             // Three generations, if it went that way.
             add('birthday', 7, {child: true, old: true});
         } else if (ending === 'two') {
-            add('date', 2, {old: true});
+            // The meal they had the first time, sitting the same way round.
+            add('date', 2, {old: true, echoes: first});
         } else {
             // One place is still laid. The next time it isn't.
             add('supper', 2, {absent: true, old: true, cat: hasCat});
@@ -57,7 +59,8 @@ export function makeYears(random: Random): (number: number) => Evening {
         }
     }
 
-    const dinner = (number: number) => haveDinner(random.fork(`evening ${number}`), plans[number]);
+    const seed = (number: number) => random.fork(`evening ${number}`);
+    const dinner = (number: number) => haveDinner(seed(number), plans[number], seed(plans[number].echoes ?? number).fork('room'));
 
     return number => {
         while (plans.length <= number) live(lifetimes.fork(`life ${lives++}`));

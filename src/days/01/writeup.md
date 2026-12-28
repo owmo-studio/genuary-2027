@@ -20,7 +20,7 @@ Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't
 
 **One rule decided the rest:** never draw a person, and never explain. There are no names, labels or hints on the piece.
 
-**The first version was finished in 20 minutes, and it wasn't good enough.** It made one table after another, and they were all the same evening in different colours. The table for one still had a serving dish and three candles. With the rest of the hour, I changed what the piece is about:
+**The first version was finished in 20 minutes, and it wasn't good enough.** It made one table after another, and they were all the same evening in different colours. The table for one still had a serving dish and three candles. With the time left, I changed what the piece is about:
 
 - **Evenings got a reason.** A birthday, an argument, cards, the first night in a new home. Each one decides what's on the table.
 - **Then they got an order.** Side by side they were scenes. In sequence, with the same plates, chairs and cat, they became two people's years.
@@ -36,7 +36,7 @@ The feeling, if there is one, isn't in the code. I set out the evidence, and you
 
 ### What a life looks like
 
-Every life starts with a first dinner and a move. After that it varies: friends, cards, perhaps a child, perhaps an argument. It takes five to ten evenings, and ends with two people still at the table, with a full house, or with one plate. Then someone else's begins.
+Every life starts with a first dinner and a move. After that it varies: friends, cards, perhaps a child, perhaps an argument. It takes five to ten evenings, and ends with a full house, with one plate, or with the two of them having the same meal as the first night. Then someone else's begins.
 
 ### What each evening leaves behind
 

@@ -133,13 +133,14 @@ export interface Plan {
     old: boolean;
     /** One chair has been replaced, after an evening that ended badly. */
     broken: boolean;
+    /** An earlier evening this one repeats: the same meal, in the same seats. */
+    echoes?: number;
 }
 
-export function haveDinner(random: Random, {occasion, count, home, ...plan}: Plan): Evening {
+export function haveDinner(random: Random, {occasion, count, home, ...plan}: Plan, room = random.fork('room')): Evening {
     const things: Thing[] = [];
     const flames: Flame[] = [];
     const luck = random.fork('luck');
-    const room = random.fork('room');
     const people = random.fork('people');
     const isMeal = occasion !== 'cards' && occasion !== 'moving';
     const {floor, plateStyle} = home;
