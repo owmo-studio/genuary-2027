@@ -16,6 +16,9 @@ const float THICK = 0.17, RIM = 0.11;
 const float UNEVEN = 0.85;
 const float KEPT_RIM = 0.42, KEPT_MIDDLE = 0.70, KEPT_WIDTH = 0.08;
 
+// How far out from its middle a grain starts to fade, how uneven that outline is, and how dark its patches and dust are.
+const float FADE = 0.48, RAGGED = 0.45, PATCHY = 0.7, DUSTY = 0.35;
+
 struct Grain {
     float edge;   // distance to its outline, negative inside
     float out_;   // 0 in the middle, about 1 at the rim
@@ -74,7 +77,7 @@ float dyeAt(vec2 p, Grain g) {
     p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
     float blotches = gritAt(p * 5.0 + g.number) + 0.9 * gritAt(mat2(0.8, 0.6, -0.6, 0.8) * p * 19.0 - g.number) - 0.95;
     float specks = smoothstep(0.72, 0.95, gritAt(p * 11.0 + g.number * 1.7));
-    return 1.0 + 0.4 * blotches + 0.5 * specks + 0.8 * smoothstep(-0.22, -0.02, g.edge) + 0.9 * smoothstep(0.32, 0.1, g.out_);
+    return 1.0 + 0.4 * blotches + 0.5 * specks + 0.6 * smoothstep(0.6, 1.0, g.out_) + 0.9 * smoothstep(0.32, 0.1, g.out_);
 }
 
 // How far light travels straight through a grain at a point. The rim is thinner than the middle.
@@ -83,11 +86,21 @@ float thicknessAt(Grain g) {
     return in_ <= 0.0 ? 0.0 : 2.0 * (g.thick - RIM + sqrt(max(RIM * RIM - rim * rim, 0.0)));
 }
 
+// Starch is organic, so no grain ends in a clean line. Its light fades out towards the carbon along a ragged outline,
+// and carbon dust and clumps inside leave darker patches and specks all over it.
+float wornAt(vec2 p, Grain g) {
+    float ragged = 0.6 * gritAt(p * 5.0 + 3.0) + 0.4 * gritAt(mat2(0.8, 0.6, -0.6, 0.8) * p * 13.0) - 0.5;
+    float fade = smoothstep(1.0, FADE, g.out_ + RAGGED * ragged);
+    float clumps = 0.55 * gritAt(mat2(0.6, 0.8, -0.8, 0.6) * p * 4.5 - 9.0) + 0.45 * gritAt(p * 12.0 + 5.0);
+    float dust = smoothstep(0.6, 0.85, gritAt(mat2(0.28, 0.96, -0.96, 0.28) * p * 22.0 + 17.0));
+    return fade * (1.0 - PATCHY * smoothstep(0.3, 0.72, 1.0 - clumps)) * (1.0 - DUSTY * dust);
+}
+
 // The plain shader's stand-in for the path tracer. Starch scatters some light into the carbon around it, most of all
 // near the rim, where the grain is also thinner. Fitted to renders of the same grains.
 vec3 throughGrain(vec2 p, Grain g) {
     float kept = mix(KEPT_RIM, KEPT_MIDDLE, smoothstep(0.0, -KEPT_WIDTH, g.edge));
-    return kept * exp(-g.absorbs * dyeAt(p, g) * thicknessAt(g));
+    return wornAt(p, g) * kept * exp(-g.absorbs * dyeAt(p, g) * thicknessAt(g));
 }
 
 // White light through every grain together. The backlight and the exposure are balanced against it, so that greys stay grey.

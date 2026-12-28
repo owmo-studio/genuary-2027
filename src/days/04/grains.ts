@@ -32,7 +32,7 @@ function makeRandom(seed: number) {
 /** The shortest way across the tile, which wraps around. */
 const wrap = (d: number) => d - TILE * Math.round(d / TILE);
 
-export function makeGrains({seed = 7, spread = 1.07, gap = 0.04, corner = 0.05} = {}): Grains {
+export function makeGrains({seed = 7, spread = 1.22, gap = 0.0, corner = 0.05} = {}): Grains {
     const random = makeRandom(seed);
     const count = TILE * TILE;
     const x = new Float64Array(count), y = new Float64Array(count), r = new Float64Array(count);

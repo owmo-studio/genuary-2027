@@ -53,12 +53,14 @@ export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: Im
                         mat.albedo = vec3(0.0);
                         mat.emission = backlight() * silverAt(hit.point.xy, g);
                     } else if (hit.matID.x > 1.5) {
-                        const float DEEPEST = 32.0;
+                        const float DEEPEST = 80.0;
                         mat.transmission = 1.0;
                         mat.ior = ${bend.toFixed(4)};
                         mat.roughness = 0.0;
                         mat.absorptionCoefficient = DEEPEST;
-                        mat.albedo = 1.0 - g.absorbs * dyeAt(hit.point.xy, g) / DEEPEST;
+                        // The carbon on and in a grain soaks up every colour alike.
+                        float carbon = -log(max(wornAt(hit.point.xy, g), 0.005)) / max(thicknessAt(g), 0.05);
+                        mat.albedo = max(1.0 - (g.absorbs * dyeAt(hit.point.xy, g) + carbon) / DEEPEST, vec3(0.0));
                         mat.cloudiness = ${milky.toFixed(4)};
                     }
                     return mat;
