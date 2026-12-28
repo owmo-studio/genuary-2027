@@ -154,6 +154,10 @@ void main() {
         haze += (sky * 2. + vec3(.13, .12, .11)) * smoke[i].w * exp(-past * past / (width * width)) * (1. - .8 * t) * (.6 + .4 * noise(vec2(across * 300., t * 9.)));
     }
 
+    // Steel has no colour of its own. Lying flat it shows the dark ceiling, and only its edges find the window.
+    float steel = metal * smoothstep(.85, .95, shape.b), tip = dot(n.xy, normalize(sun.xy));
+    light *= mix(1., .4 + 1.5 * smoothstep(.12, .4, tip) + .5 * smoothstep(-.2, -.5, tip), steel);
+
     vec3 c = colour * light + shine + glow + haze;
     c *= 1.05;
     c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);

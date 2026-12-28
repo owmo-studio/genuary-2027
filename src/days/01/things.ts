@@ -32,6 +32,8 @@ float dome(float d, float r) { float t = clamp(1. + d / r, 0., 1.); return sqrt(
 `;
 
 export const MAIN = `
+// The gentler of the two sides, so an edge isn't lit as if it were a ramp down to whatever lies below it.
+float rise(float back, float here, float ahead) { float a = here - back, b = ahead - here; return abs(a) < abs(b) ? a : b; }
 void main() {
     vec2 p = local;
     gloss = 0.; solid = 1.; cover = 0.; body = -1.; color = vec3(1);
@@ -39,7 +41,8 @@ void main() {
     vec3 paint = color; float alpha = cover, bodied = body < 0. ? cover : body, shine = gloss, block = solid;
     if (alpha < .003 && bodied < .003) discard;
     float e = max(.0006, px * .7);
-    vec2 slope = clamp(vec2(shape(p + vec2(e, 0)), shape(p + vec2(0, e))) - h, -5. * e, 5. * e) / e;
+    vec2 slope = vec2(rise(shape(p - vec2(e, 0)), h, shape(p + vec2(e, 0))), rise(shape(p - vec2(0, e)), h, shape(p + vec2(0, e))));
+    slope = clamp(slope / e, -5., 5.);
     slope = vec2(turn.x * slope.x - turn.y * slope.y, turn.y * slope.x + turn.x * slope.y);
     outColor = vec4(paint * alpha, alpha);
     outShape = vec4(base + h, shine, block, 1) * bodied;
@@ -322,8 +325,8 @@ export const THINGS = {
             float inside = smoothstep(.02, -.02, d), edge = smoothstep(.1, .0, abs(d + .03));
             color = c3 * (1. - .25 * edge); cover = inside * (a[0] * (.75 + .25 * fbm(p * 30.)) + edge * .2); body = 0.;
             if (a[1] > .5) { // Salt, because somebody always knows about the salt.
-                float pile = smoothstep(.95, .2, length(q + vec2(.08, -.05)) + (fbm(p * 45.) - .5) * 1.1);
-                float grain = noise(p * 750.);
+                float pile = smoothstep(.95, .2, length(q + vec2(.08, -.05)) + (fbm(p * 45.) - .5) * 1.1) * smoothstep(1., .8, max(abs(q.x), abs(q.y)));
+                float grain = noise(p * 1300.);
                 float salt = smoothstep(.0, .6, pile * 1.5 - grain * .8);
                 color = mix(color, mix(c3 * 1.7 + .12, vec3(.86, .82, .8), .35 + .65 * pile * grain), salt); cover = max(cover, salt); body = salt;
                 return pile * .006 + grain * .0016;
@@ -588,6 +591,131 @@ export const THINGS = {
             if (ear < 0.) { h = .128 - .4 * abs(e.y); color = mix(c1 * .8, vec3(.4, .2, .17), smoothstep(-.003, -.006, ear) * .7) * (.8 + .3 * fur); }
             d = min(d, min(skull, ear));
             cover = fill(d + .0016 * fur); return h + .0035 * fur;
+        }`,
+
+    fallen: `${WOOD}
+        // A chair on its back. Somebody stood up too fast.
+        float shape(vec2 p) {
+            float x = abs(p.x);
+            float post = box(vec2(x - .185, p.y + .2), vec2(.013, .22), .008);
+            float rail = box(p + vec2(0, .4 - p.x * p.x * .5), vec2(.2, .026), .012);
+            float bar = max(abs(fract(p.x / .062 + .5) - .5) * .062 - .006, max(x - .16, max(p.y, -p.y - .4)));
+            float seat = box(p - vec2(0, .012), vec2(.2, .017), .008);
+            float leg = box(vec2(x - .17 + (p.y - .03) * .03, p.y - .23), vec2(.0135, .2), .01);
+            float brace = box(p - vec2(0, .28), vec2(.16, .008), .004);
+            float d = min(post, bar), h = .03 + .01 * dome(d, .01);
+            if (rail < px) { d = min(d, rail); h = .045 + .008 * dome(rail, .02); }
+            if (brace < px) { d = min(d, brace); h = .36; }
+            if (leg < px) { d = min(d, leg); h = .37 + .012 * dome(leg, .012); }
+            if (seat < px) { d = min(d, seat); h = .4 + .006 * dome(seat, .012); }
+            color = wood(p.yx, c1, c2); gloss = .3;
+            cover = fill(d); return h;
+        }`,
+
+    shards: `
+        float shape(vec2 p) {
+            // The foot of the glass is still whole.
+            vec2 q = p - vec2(-.035, .02); float r = length(q);
+            float foot = max(smoothstep(.0016, .0005, abs(r - .031)), smoothstep(.005, .003, r) * .7);
+            color = vec3(.8, .87, .87); gloss = 1.; solid = .3;
+            cover = foot * .8; body = max(fill(r - .032), 0.);
+            float h = .003 + .012 * smoothstep(.006, .002, r);
+            for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
+                vec2 id = floor(p / .017) + vec2(i, j), o = vec2(hash(id), hash(id + 7.));
+                float far = length((id + .5) * .017 + vec2(.01, 0.)) / size.x;
+                if (hash(id + 3.) < far * 1.15 || r < .034) continue;
+                vec2 l = rot(o.x * 6.28) * (p - (id + .2 + .6 * o) * .017) / (.35 + hash(id + 11.));
+                float d = max(max(dot(l, vec2(.5, .87)), dot(l, vec2(-.87, .5))), dot(l, vec2(.35, -.94))) - .0052;
+                if (d > px) continue;
+                float edge = smoothstep(.0014, .0002, abs(d + .0007));
+                cover = max(cover, .16 + .74 * edge); body = 1.;
+                h = .004 + dot(l, o - .5) * .9;
+            }
+            return h;
+        }`,
+
+    pizza: `
+        // Two squares of cardboard: the box and its lid.
+        float shape(vec2 p) {
+            float s = size.x * .5; vec2 q = vec2(abs(p.x) - s, p.y);
+            float d = box(q, vec2(s - .002, size.y - .003), .004), wall = smoothstep(.013, .007, -d);
+            float card = noise(vec2(p.x * 30., p.y * 420.));
+            color = c1 * (.86 + .16 * card); cover = fill(d); gloss = .12;
+            float grease = smoothstep(.5, .62, fbm(p * 17.)) * smoothstep(s, s * .5, length(q));
+            color *= 1. - .38 * grease; gloss += grease * .4;
+            float h = .003 + (p.x < 0. ? .024 : .02) * wall;
+            if (p.x > 0.) return h;
+            q = p + vec2(s, 0.); float r = length(q), t = atan(q.y, q.x) / (2. * PI) + .5, n = floor(t * 8.);
+            if (n / 8. < a[0]) {
+                float cut = abs(fract(t * 8.) - .5) * 2.;
+                float gap = (1. - cut) * r * .39, slice = max(r - .148 - .004 * noise(p * 60.), .0022 - gap);
+                if (slice < 0.) {
+                    float crust = smoothstep(.125, .134, r);
+                    float cheese = fbm(p * 60.);
+                    color = mix(mix(vec3(.78, .46, .1), vec3(.55, .09, .02), smoothstep(.48, .66, cheese)), vec3(.62, .33, .11) * (.7 + .5 * noise(p * 130.)), crust);
+                    vec2 g = p / .043, id = floor(g); vec2 o = fract(g) - .5 - (vec2(hash(id), hash(id + 5.)) - .5) * .4;
+                    float meat = smoothstep(.31, .28, length(o)) * step(.35, hash(id + 2.)) * (1. - crust);
+                    color = mix(color, vec3(.36, .03, .015) * (.8 + .5 * noise(p * 260.)), meat); gloss = .5;
+                    h = .007 + .007 * crust * dome(max(r - .148, .125 - r), .012) + .002 * cheese + .0016 * meat;
+                }
+            }
+            return h;
+        }`,
+
+    crust: `
+        float shape(vec2 p) {
+            vec2 q = p + vec2(0, .135); float r = length(q), t = atan(q.x, q.y);
+            float d = max(abs(r - .135) - .0085 - .002 * noise(p * 130.), (abs(t) - a[0]) * .135);
+            cover = fill(d); color = c1 * (.65 + .6 * fbm(p * 90.)); return .014 * dome(d, .009); }`,
+
+    carton: `
+        float shape(vec2 p) {
+            vec2 b = a[1] > .5 ? size * .68 : size - .004; float d = box(p, b, .004);
+            float card = noise(vec2(p.x * 12., p.y * 300.)) * .5 + fbm(p * 7.) * .5;
+            color = c1 * (.82 + .26 * card); cover = fill(d); gloss = .1;
+            if (a[1] > .5) { // Open, with its flaps folded out.
+                float flapX = box(vec2(abs(p.x) - b.x * 1.21, p.y), vec2(b.x * .2, b.y - .006), .003), flapY = box(vec2(p.x, abs(p.y) - b.y * 1.21), vec2(b.x - .006, b.y * .2), .003);
+                float flap = min(flapX, flapY);
+                if (d > -.006) { cover = max(cover, fill(flap)); color *= d > 0. ? .94 : 1.1; return a[0] - max(d, 0.) * 1.1; }
+                color *= .7; return .02;
+            }
+            float tape = fill(abs(p.y) - .025);
+            color = mix(color, c2, tape * .7); gloss = mix(gloss, .7, tape);
+            color *= 1. - .5 * smoothstep(.0014, .0006, abs(p.y));
+            // Marker pen, in a hurry.
+            vec2 w = p - vec2(-b.x * .1, b.y * .5); float word = max(abs(w.y + (.004 + .013 * noise(vec2(w.x * 60., 3.))) * sin(w.x * 210. + 2.5 * sin(w.x * 71. + seed))) - .0017, abs(w.x) - b.x * .42);
+            color = mix(color, vec3(.02, .02, .03), fill(word) * .85);
+            return a[0] + tape * .0006 - .004 * smoothstep(-.006, 0., d);
+        }`,
+
+    papercup: `
+        float shape(vec2 p) {
+            float r = length(p) / size.x, inner = smoothstep(.9, .86, r);
+            float wet = smoothstep(.02, .0, r - (.62 + .2 * a[0])) * step(.01, a[0]);
+            color = mix(c1 * mix(1., .72, inner), c3, wet); cover = fill((r - 1.) * size.x + .001); gloss = .15 + .7 * wet;
+            return mix(.09, mix(.012, .012 + .07 * a[0], wet), inner);
+        }`,
+
+    coin: `
+        float shape(vec2 p) {
+            float r = length(p) / (size.x - .001), rim = smoothstep(.8, .86, r);
+            cover = fill((r - 1.) * size.x); color = c1 * (.8 + .3 * noise(p * 700.)); gloss = .92;
+            return .0018 + .0004 * rim + .0004 * smoothstep(.45, .6, noise(p * 420.)) * (1. - rim);
+        }`,
+
+    book: `
+        // Open where they stopped.
+        float shape(vec2 p) {
+            float d = box(p, size - .005, .002), x = abs(p.x) / size.x;
+            float page = box(p, size - vec2(.009, .008), .001);
+            color = c1; cover = fill(d); gloss = .1;
+            if (page > 0.) return .003;
+            color = vec3(.84, .79, .67);
+            vec2 q = vec2(abs(p.x) - size.x * .5, p.y); float row = floor(q.y / .0052);
+            float ink = step(abs(fract(q.y / .0052) - .5), .2) * step(.34, noise(vec2(p.x * 330., row * 7.))) * step(abs(q.x), size.x * .35 - .02 * step(.86, hash1(row)) * step(0., p.x)) * step(abs(q.y), size.y * .74);
+            color = mix(color, vec3(.12, .1, .09), ink * .62);
+            color *= 1. - .55 * exp(-x * 18.);
+            return .006 + .013 * sqrt(clamp(x * 4., 0., 1.)) * (1. - .55 * x);
         }`,
 
     cork: `
