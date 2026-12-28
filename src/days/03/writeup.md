@@ -25,13 +25,28 @@ Pick one with a narrow viewing angle, about 30 to 40°, and lenses that run up a
 - **About 2 ft away:** 50 to 60 LPI
 - **Across a room:** 20 to 28 LPI
 
-Wide sheets, around 50°, are made for flips and motion. They work, but show less depth.
+Fine lenses disappear up close, but leave room for fewer views. Coarse ones hold more views and work from further away, but you can see the lenses if you get near.
+
+![Twelve views spread by a 54 degree sheet and a 35 degree sheet. The eyes are 2.1 views apart on the first and 3.4 on the second](./graphics/angle.svg)
+
+The angle matters because a narrow sheet packs the views closer together. Your eyes then land further apart in the sequence, and see more depth. Wide sheets, around 50°, are made for flips and motion. They still show 3D, only shallower. These numbers are for twelve views held 14 in away.
 
 ### 2. Decide the viewing distance and number of views
 
-Write down how far away the print will be seen from. You'll need it twice. Closer gives more depth, because your eyes land on views that are further apart.
+Write down how far away the print will be seen from. You'll need it twice. Closer gives more depth, for the same reason as a narrow sheet: your eyes land on views that are further apart.
 
-Then divide your printer's dpi by the LPI. That's the most views that fit, and about 12 is a good number. At 720 dpi, a 60 LPI sheet holds 12.
+Then divide your printer's dpi by the LPI to see how many views fit under each lens:
+
+| LPI | 600 dpi | 720 dpi | 1440 dpi |
+| --- | --- | --- | --- |
+| 20 | 30 | 36 | 72 |
+| 40 | 15 | 18 | 36 |
+| 50 | 12 | 14 | 28 |
+| 60 | 10 | 12 | 24 |
+| 75 | 8 | 9 | 19 |
+| 100 | 6 | 7 | 14 |
+
+These are upper limits, because ink spreads and neighbouring views blend. About 12 is a good number for 3D. With too few, the depth jumps as you move.
 
 ### 3. Build the scene around the paper
 
@@ -41,10 +56,12 @@ In Blender, work at the size of the print, with 1 unit as 1 inch. Decide what sh
 
 ![From above, two cameras turned inward have frames that cross in an X. Two off-axis cameras point straight ahead and share one flat frame](./graphics/frustums.svg)
 
+The space a camera sees is a pyramid, called its **frustum**. Turning the cameras inward gives each one a differently tilted frame, so things near the sides change size and height from view to view, which is hard on the eyes. Skewing the frustums instead keeps one flat frame for every view, and that frame is the paper.
+
 1. Place the cameras your viewing distance away from the focal plane.
-2. Spread them evenly from left to right, over about a sixth of that distance.
-3. Point them all straight ahead. Don't turn them inward, or the views only line up in the middle.
-4. Set the focal length and Shift X, so every camera frames the same rectangle on the focal plane. This skews each view into an **off-axis frustum**.
+2. Spread them evenly from left to right, over about a sixth of that distance. More gives stronger depth, but blurs whatever is far from the focal plane. A fifth is about the most to try.
+3. Point them all straight ahead.
+4. Set the focal length and Shift X, so every camera frames the same rectangle on the focal plane. This is what makes the frustum skewed, or **off-axis**.
 
 For a print 6 in wide, with a 36 mm sensor:
 
@@ -63,7 +80,13 @@ If your scene isn't at print scale, multiply every distance by the same amount. 
 
 ### 5. Render and load the views
 
-Render one image per camera, numbered from the left, and drop them all on the tool.
+Render one image per camera, numbered from the left. Before loading them, flick between the first and last:
+
+- **What's on the focal plane** should stay still. If it moves, check Shift X.
+- **Nearer things** should slide left, and further things right. If it's the other way round, the order is reversed.
+- **For more or less depth,** change how far the cameras travel, work out Shift X again and render again. The tool can't change this later.
+
+Then drop them all on the tool.
 
 ### 6. Set up the print
 
@@ -71,11 +94,13 @@ Render one image per camera, numbered from the left, and drop them all on the to
 2. Set **Viewing distance** to the one from step 2.
 3. Leave **Focal plane** at "As made", unless you want to adjust it.
 
-**Why viewing distance matters:** you look straight down through the lenses in the middle of the paper, but at a slant through those at the edges. The strips there move slightly to meet your eye. Your pictures don't change, and no view is lost.
+**Why viewing distance matters:** you look straight down through the lenses in the middle of the paper, but at a slant through those at the edges. A lens shows whatever your line of sight lands on, so the strips there move out slightly to meet it. Each lens still has one strip for every image, and no view is lost.
+
+The closer you are, the steeper the slant and the bigger the shift. It matters most on wide prints. Without it, a 6 in print seen from 14 in would be two or three views off at its edges, and a 16 in print would jump to the wrong set of views.
 
 ![Three lenses. In the middle, the eye sees view 3. At the edge it sees view 1, until the strips move over and it sees view 3 again](./graphics/edges.svg)
 
-**What the focal plane does:** these are the first and last views laid over each other as the slider moves. Whatever lines up sits on the paper and is sharpest.
+**What the focal plane does:** these are the first and last views laid over each other as the slider moves. Whatever lines up sits on the paper and is sharpest. The more something doubles, the further it floats or sinks, and the softer it gets.
 
 ![The first and last views laid over each other, three times. The ruler lines up in the first, the pencil in the second and the magnifier in the third](./graphics/focal-plane.jpg)
 
