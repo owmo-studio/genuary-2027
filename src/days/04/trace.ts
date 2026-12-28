@@ -13,19 +13,27 @@ export interface TraceOptions {
     varnish?: number;
     tileSize?: number;
     onProgress?: (share: number) => void;
+    /** Called after each pass over the whole picture, with the samples that every pixel has by then. */
+    onSweep?: (samples: number) => void;
 }
 
 /** The plate as a real object: grains of dyed glass set in carbon, with the silver behind them and a lamp behind that. */
 export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: ImageBitmap, look: Look, options: TraceOptions): Renderer {
-    const {samples, milky = 2, bend = 1.03, varnish = 0.12, tileSize = 256, onProgress} = options;
+    const {samples, milky = 2, bend = 1.03, varnish = 0.12, tileSize = 256, onProgress, onSweep} = options;
     const [x, y] = middleOf(look);
+    let swept = 0;
     return createRenderer(gl, {
         samples,
         tileSize,
         glslLibrary: showGLSL(look),
         presentation: {displayTransform: 'vec3 displayTransform(vec4 hdr) { return showLinear(hdr.rgb); }'},
         bounceLimits: {maxSurfaceHits: 16},
-        onProgress: ({sweep, totalSweeps, tileIndex, tileCount}) => onProgress?.((sweep + tileIndex / tileCount) / totalSweeps),
+        onProgress: ({sample, samplesPerTile, tileIndex, tileCount, sweepStart, sweepEnd}) => {
+            // Sweeps can take different numbers of samples, so count samples instead.
+            const done = sweepStart - 1 + ((sweepEnd - sweepStart + 1) * tileIndex + (sample - sweepStart + 1)) / tileCount;
+            onProgress?.(Math.min(1, done / samplesPerTile));
+            if (sweepStart - 1 > swept) onSweep?.(swept = sweepStart - 1);
+        },
         scene: {
             camera: {position: [x, y, 2], lookAt: [x, y, 0], focalLength: 35, sensorHeight: 24, fStop: 0, orthoScale: look.tall},
             bounds: {min: [-Infinity, -Infinity, -0.6], max: [Infinity, Infinity, 0.3]},
