@@ -45,16 +45,16 @@ const PLAIN: Exposure = {
     shadow: [0, 0, 0], fog: [0, 0, 0], cast: [1, 1, 1], clearest: 1,
 };
 
-/** An old plate's response: closed shadows, highlights that level off below white, and a rose skew. All of it is judged by eye. */
-const rose = (light: number, clearest: number, fog: number, [orange, green, violet]: [number, number, number]): Exposure => ({
+/** An old plate's response: closed shadows, highlights that level off below white, and any skew between the three colours. All of it is judged by eye. */
+const old = (light: number, clearest: number, fog: number, [orange, green, violet]: [number, number, number]): Exposure => ({
     ...PLAIN, densest: 2.4, half: 0.057, steep: 1, clearest, fog: [fog * orange, fog * green, fog * violet], cast: [light * orange, light * green, light * violet],
 });
 
 export const EXPOSURES = {
     /** No adjustments at all: the photo through the grains, and back. */
     plain: PLAIN,
-    halfway: rose(0.51, 0.935, 0.012, [1, 0.77, 0.73]),
-    stronger: rose(0.4, 0.92, 0.016, [1, 0.68, 0.62]),
+    old: old(0.5, 0.94, 0.01, [1, 1, 1]),
+    rose: old(0.5, 0.94, 0.01, [1, 0.86, 0.84]),
     /**
      * An alternative that the tool doesn't use: the photo as an old plate would have taken it. The scene's light comes back out of the digital photo, and the emulsion
      * turns it into silver. How the camera squeezed it and how the emulsion responded are estimates. Each hue is set so the

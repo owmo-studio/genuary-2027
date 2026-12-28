@@ -36,11 +36,14 @@ export async function readPhoto(name: string, blob: Blob): Promise<Photo> {
 /** How big the picture prints, in inches. This sets the grain too: a real plate has the same number of grains to the inch at any size. */
 export const inches = ({size}: Photo, dpi: number) => size.map(side => side / dpi) as [number, number];
 
+/** Only slightly soft, so that details stay clear. */
+const LENS: Lens = {soft: 0.00025, edge: 0.001, glow: 0.08, wide: 0.014, dim: 0.3};
+
 /** How old the picture looks. They're here to compare, and only one will stay. `current` leaves the photo alone, so only the grains change it. */
 export const AGES = {
     current: {name: 'Current', exposure: EXPOSURES.plain, lens: undefined},
-    halfway: {name: 'Halfway', exposure: EXPOSURES.halfway, lens: {soft: 0.00065, edge: 0.0023, glow: 0.155, wide: 0.015, dim: 0.36}},
-    stronger: {name: 'Stronger', exposure: EXPOSURES.stronger, lens: {soft: 0.0009, edge: 0.0032, glow: 0.22, wide: 0.018, dim: 0.5}},
+    old: {name: 'Tone + lens', exposure: EXPOSURES.old, lens: LENS},
+    rose: {name: 'With rose', exposure: EXPOSURES.rose, lens: LENS},
 } satisfies Record<string, {name: string; exposure: Look['exposure']; lens?: Lens}>;
 export type Age = keyof typeof AGES;
 

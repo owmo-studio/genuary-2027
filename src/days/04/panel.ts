@@ -9,7 +9,7 @@ const HTML = `
     <div class="steps">
         <label class="step" id="upload"><span>Upload</span><input id="file" type="file" accept="image/*" aria-label="Upload a photo"></label>
         <select id="dpi" aria-label="Resolution">${RESOLUTIONS.map(dpi => `<option value="${dpi}"${dpi === 300 ? ' selected' : ''}>${dpi} dpi</option>`).join('')}</select>
-        <select id="age" aria-label="Look">${Object.entries(AGES).map(([age, {name}]) => `<option value="${age}"${age === 'stronger' ? ' selected' : ''}>${name}</option>`).join('')}</select>
+        <select id="age" aria-label="Look">${Object.entries(AGES).map(([age, {name}]) => `<option value="${age}"${age === 'rose' ? ' selected' : ''}>${name}</option>`).join('')}</select>
         <button class="step" id="render" type="button"><span>Render</span><i></i></button>
         <button class="step" id="export" type="button"><span>Export</span></button>
     </div>
