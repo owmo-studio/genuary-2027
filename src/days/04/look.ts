@@ -23,10 +23,14 @@ export interface Look {
     tall: number;
     /** Brightness of the lamp behind the plate. */
     light: number;
+    /** Small corrections to the lamp's red, green and blue, so that greys stay as neutral when the dyes get deeper. */
+    lamp?: [number, number, number];
     /** How the photo is recorded in the silver. */
     exposure: Exposure;
     /** How far the dyes have faded since the plate was exposed. */
     dyes?: keyof typeof DYES;
+    /** How deeply the grains are dyed, as a multiple of the measured densities. */
+    depth?: number;
     /** Leaves the silver out, as on a plate that hasn't been coated yet. */
     bare?: boolean;
     /** Replaces the silver's specks with a flat grey of the same density, to compare. */
@@ -40,8 +44,9 @@ export const middleOf = (look: Look) => plateSize(look).map((side, i) => (look.m
 
 export const constants = (look: Look) => `
 const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', ')});
-const vec3 SHOWN[3] = vec3[3](${DYES[look.dyes ?? 'fresh'].map(c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`).join(', ')});
-const float LIGHT = ${look.light.toFixed(4)};
+const vec3 SHOWN[3] = vec3[3](${DYES[look.dyes ?? 'fresh'].map(c => `vec3(${c.map(v => (v ** (look.depth ?? 1)).toFixed(6)).join(', ')})`).join(', ')});
+const float LIGHT = ${look.light.toFixed(4)}, DEPTH = ${(look.depth ?? 1).toFixed(3)};
+const vec3 LAMP = vec3(${(look.lamp ?? [1, 1, 1]).map(v => v.toFixed(4)).join(', ')});
 const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
 ${exposureGLSL(look.exposure)}`;
 

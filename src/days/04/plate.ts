@@ -2,17 +2,18 @@ import {TILE} from './grains';
 
 /**
  * What the plate is made of, shared by the plain shader and the path tracer, so both show the same grains.
- * Needs the textures `edges`, `grainIds` and `photo`, and the constant PLATE: its size in grains.
+ * Needs the textures `edges`, `grainIds` and `photo`, and the constants from look.ts.
  */
 export const PLATE_GLSL = /* glsl */ `
 // Light that gets through the middle of an average grain, in linear red, green and blue. Worked out from the densities
 // of an unfaded plate's dyes: Fig. 5a in Ciortan, Arteaga and Trumpy, Eur. Phys. J. Plus 140:384 (2025).
-const vec3 DYES[3] = vec3[3](vec3(0.95, 0.034, 0.004), vec3(0.01, 0.47, 0.01), vec3(0.012, 0.08, 0.60));
+// DEPTH dyes them more deeply than that plate's, which takes a power because the densities multiply.
+const vec3 DYES[3] = vec3[3](pow(vec3(0.95, 0.034, 0.004), vec3(DEPTH)), pow(vec3(0.01, 0.47, 0.01), vec3(DEPTH)), pow(vec3(0.012, 0.08, 0.60), vec3(DEPTH)));
 // How much of the scene's red, green and blue reaches the emulsion through each grain, from the same curves. It assumes
 // that the yellow filter on the lens evened out the emulsion's extra sensitivity to blue, which is what it was for.
 // It also saw little beyond 630 nm. That limit is an estimate, and matters: violet dye lets deep red through, so an
 // emulsion that saw further would turn golds pink.
-const vec3 SEES[3] = vec3[3](vec3(0.86, 0.12, 0.02), vec3(0.071, 0.868, 0.061), vec3(0.036, 0.217, 0.747));
+const vec3 SEES[3] = vec3[3](pow(vec3(0.86, 0.12, 0.02), vec3(DEPTH)), pow(vec3(0.071, 0.868, 0.061), vec3(DEPTH)), pow(vec3(0.036, 0.217, 0.747), vec3(DEPTH)));
 // The mix, with green the most common.
 const vec3 SHARES = vec3(0.31, 0.42, 0.27);
 // Half the thickness of an average grain after pressing, and how round its rim stays.
@@ -165,7 +166,7 @@ vec3 backlight() {
     // Faded dyes let more light through. The lamp is dimmed to match, so plates of every age look equally bright.
     vec3 shown = SHOWN[0] * SHARES.x + SHOWN[1] * SHARES.y + SHOWN[2] * SHARES.z;
     const vec3 EYE = vec3(0.2126, 0.7152, 0.0722);
-    return LIGHT / 0.711 * lamp * dot(c * lamp, EYE) / dot(shown * lamp, EYE);
+    return LIGHT * LAMP / 0.711 * lamp * dot(c * lamp, EYE) / dot(shown * lamp, EYE);
 }
 `;
 
