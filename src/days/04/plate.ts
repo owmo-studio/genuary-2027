@@ -26,7 +26,6 @@ struct Grain {
     float number;
     float thick;  // half its height
     vec3 absorbs; // per unit of length
-    vec3 spot;    // which point of a soft photo this grain records
     float clears; // share of the silver's light that this grain passes on
 };
 
@@ -67,7 +66,6 @@ Grain grainAt(vec2 p) {
     g.absorbs = -log(DYES[int(g.kind)]) / (2.0 * THICK) * (0.55 + 0.9 * random.z);
     // The silver didn't develop evenly either. Most grains come out bright, and some stay quite dark.
     float uneven = float(plateHash(h + 17u).x) / 4294967295.0;
-    g.spot = vec3(plateHash(h + 91u)) / 4294967295.0;
     // Neighbours also darken together a little, which is what makes the whole plate look grainy from further away.
     vec2 place = home * ${TILE}.0 + side;
     float drift = 0.6 * gritAt(place * 0.55 + 0.3) + 0.4 * gritAt(place * 0.23 + 40.7);
@@ -144,11 +142,7 @@ float silverAt(vec2 p, Grain g) {
     if (uv != clamp(uv, 0.0, 1.0)) return 0.0;
     vec3 sensitivity = pow(DYES[int(g.kind)] / screenColour(), vec3(PURITY));
     int kind = int(g.kind);
-    // A soft lens spreads each point of the photo over many grains, so each grain records a point somewhere close by.
-    // A little of the light lands much further away, as a glow.
-    vec2 near = sqrt(-2.0 * log(g.spot.x + 1e-6)) * vec2(cos(6.2832 * g.spot.y), sin(6.2832 * g.spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
-    vec2 far = vec2(cos(6.2832 * g.spot.z), sin(6.2832 * g.spot.z)) * 0.012 * sqrt(g.spot.x) * vec2(PLATE.y / PLATE.x, 1.0);
-    vec3 light = toneScene(mix(textureLod(photo, uv + SOFTNESS * near, 0.0).rgb, textureLod(photo, uv + far, 0.0).rgb, HALO));
+    vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
     float clear = (FOG[kind] + 0.97 * CLEAREST * pow(liftTone(exposed), CONTRAST)) * g.clears;
