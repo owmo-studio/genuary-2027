@@ -40,9 +40,9 @@ export const wholePlate = (photo: Photo, dpi: number): Look => ({
     plate: inches(photo, dpi),
     middle: [0.5, 0.5],
     tall: inches(photo, dpi)[1] * GRAINS_PER_INCH,
-    light: 35,
-    lamp: [1.018, 1, 1.036],
+    light: 29.8,
+    lamp: [1.006, 1, 1.015],
     exposure: EXPOSURES.plain,
     dyes: 'fresh',
-    depth: 1.6,
+    depth: 1.2,
 });

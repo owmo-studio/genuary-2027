@@ -6,7 +6,9 @@ tag: tool
 
 The Autochrome went on sale in 1907. The Lumière brothers' invention was one of the first practical ways to take a colour photo, and it led the field for nearly 30 years. It's a black and white glass plate behind a layer of dyed potato starch, with about four million grains to the square inch. This tool puts your photo on one.
 
-![The sample photo as a silver plate, then in colour, then so close that one black mark on the ruler is made of coloured grains](./looks.jpg)
+![A portrait of an astronaut as a silver plate, then in colour, then so close that the tip of one star on the flag is made of coloured grains](./looks.jpg)
+
+*Eileen Collins, the first woman to command a Space Shuttle, photographed by Robert Markowitz for NASA. The right-hand picture is one point of a star on the flag.*
 
 **Upload** a photo to see it as a silver plate, **Render** it to shine a lamp through the grains, then **Export** the picture. The DPI sets how big the plate is, and so how much its grain shows. Your photo never leaves your browser.
 
@@ -16,7 +18,7 @@ This video from Technology Connections is what started it:
 
 ## how it works
 
-It isn't a colour filter laid over a photo. The shader follows the real process: it records a black and white plate first, then finds the colour again by lighting it. The snippets are trimmed to the idea. The full versions are in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts) and [`exposure.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/exposure.ts).
+It isn't a colour filter laid over a photo. The shader follows the real process: it records a black and white plate first, then finds the colour again by lighting it. Nothing in the photo is adjusted, so the softer colours come from the grains alone. The snippets are trimmed to the idea. The full version is in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts).
 
 ### 1. Send the light through twice
 
@@ -28,8 +30,8 @@ Each speck of silver sits behind one grain, so it only records that grain's colo
 Grain g = grainAt(p);
 
 // Exposing: what this grain lets through to the silver.
-float light = dot(photoAt(p), SEES[g.kind]);
-float silver = develop(light);
+// More light leaves clearer film.
+float silver = dot(photoAt(p), SEES[g.kind]);
 
 // Looking: a lamp, through that silver, through the same grain.
 vec3 color = LAMP * silver * DYES[g.kind];
@@ -57,22 +59,20 @@ Each pixel then averages 256 spots, so a full picture settles into soft colour i
 
 **Use it for** crowds, gravel, leaves or anything with too many pieces to store. Make every random choice from the piece's own place, and it looks the same at any zoom.
 
-### 3. Turn the photo back into light
+### 3. Set how strong the dyes are
 
-![A curve from black silver on the left, where there was little light, to clear film on the right, where there was a lot](./graphics/curve.svg)
+![Orange, green and violet dye at half strength, as measured, at 1.2 times and at twice the strength, getting darker and purer](./graphics/dye.svg)
 
-A digital photo is already finished: the camera has squeezed its bright parts to fit a screen. The shader stretches them out again to estimate the light in the scene, then develops that light on an S-shaped curve, as film does.
+No dye is pure, so every grain lets a little of the wrong colours through. That is what softens the picture. Denser dye blocks more of them, and the colours get stronger. The tool uses 1.2 times the density that was measured on a real plate.
 
 ```glsl
-float develop(float light) {
-    // Black silver where there was no light.
-    float density = DARKEST / (1. + light / HALF);
-    // The share of the lamp's light that gets through.
-    return pow(10., -density);
-}
+// Twice the dye blocks the light twice over, so density is a power.
+vec3 through = pow(DYES[g.kind], vec3(1.2));
 ```
 
-**Use it for** a film look that holds up in the shadows and highlights. Work in density, then turn it back into light at the end.
+Denser dye also makes the plate darker, so the lamp has to be brighter.
+
+**Use it for** coloured glass, ink, syrup or deep water. Multiplying a colour only dims it, but a power makes it richer as it gets thicker.
 
 ### 4. Check it against real light
 
@@ -91,12 +91,13 @@ After tuning, the two are hard to tell apart: they match with a correlation of 0
 | Grains per inch | Published: about four million to the square inch |
 | Fresh dye colours | Measured by others on an unfaded plate, and traced from their graph |
 | Grain shapes and dark gaps | Matched by eye to microscope photos of real plates |
-| How far the dyes have faded | A guess. The tool shows a plate that has aged a little |
+| Dye strength and lamp brightness | Chosen by eye, with the dyes a little denser than measured |
 | The mix of colours | Green is the most common, as it was on most of the real plates that Lavédrine and Gandolfo studied. The exact shares are a guess |
-| How the plate responds to light | A guess, tuned until the pictures looked right |
+| How the plate responds to light | Simplified. The silver keeps the photo's own light and dark, where a real plate would lose some of both |
 
 ## references
 
+- [NASA](https://images.nasa.gov/), the portrait of Eileen Collins (GPN-2000-001177), in the public domain
 - [Technology Connections](https://www.youtube.com/watch?v=hE3KjKg69ZA), the video above
 - [National Science and Media Museum](https://blog.scienceandmediamuseum.org.uk/autochromes-the-dawn-of-colour-photography/), a history of the process, with the number of grains
 - [Lyon Municipal Library](https://prod.bm-lyon.fr/dossiers/les-autochromes-lumiere-et-les-premiers-autochromistes-lyonnais), how plates were made, with the grains before and after pressing

@@ -1,11 +1,11 @@
 /**
  * The starch grains of the plate. One square of packed grains tiles the whole plate. Only the shapes repeat, every
  * TILE grains: the colour, thickness and dye of each grain come from its place on the plate, in plate.glsl.ts.
- * One unit is the average distance between grains, 10 micrometres at 2,540 grains per inch.
+ * One unit is the average distance between grains, 12.7 micrometres at 2,000 grains per inch.
  */
 
 export const TILE = 64;
-export const GRAINS_PER_INCH = 2540;
+export const GRAINS_PER_INCH = 2000;
 const TEXELS = 32;
 
 export interface Grains {
@@ -40,8 +40,7 @@ export function makeGrains({seed = 7, spread = 1.22, gap = 0.0, corner = 0.05} =
         // Start loosely spread out, so that no large hole repeats across the plate.
         x[i] = (i % TILE) + 1.4 * random();
         y[i] = Math.floor(i / TILE) + 1.4 * random();
-        // Lumière sieved for grains 10 to 15 micrometres wide. These keep that spread of sizes, scaled down to sit 10
-        // micrometres apart on average, which is the small end. A few smaller ones got through.
+        // Lumière sieved for grains 10 to 15 micrometres wide. Most are in between, and a few smaller ones got through.
         // A few large ones did too, which stand out in microscope photos.
         const sieve = random();
         const micrometres = sieve < 0.16 ? 6.5 + 3.5 * random() : sieve < 0.985 ? 10 + 2.5 * (random() + random()) : 17 + 5 * random();
