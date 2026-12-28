@@ -5,7 +5,7 @@ import {writePng} from '../03/png';
 import {makeGrains} from './grains';
 import {makePanel, type PanelState} from './panel';
 import {throughLens} from './lens';
-import {AGES, inches, readPhoto, wholePlate, type Age, type Photo} from './photo';
+import {inches, LENS, readPhoto, wholePlate, type Photo} from './photo';
 import {shadePlate} from './shade';
 
 /** Samples per pixel. Each one looks at a different spot, and a pixel covers several grains. */
@@ -38,8 +38,6 @@ export default defineSketch({
         const ctx = canvas.getContext('2d')!;
         const grains = makeGrains();
         let photo: Photo | undefined;
-        /** The photo after the lens, which only changes with the photo or the look. */
-        let taken: {from: ImageBitmap; age: Age; image: ImageBitmap} | undefined;
         /** The black and white plate, drawn at the size it has on screen. */
         let silver: HTMLCanvasElement | undefined;
         let lit: Lit | undefined;
@@ -52,18 +50,6 @@ export default defineSketch({
         const release = () => {
             if (lit) letGo(lit.canvas);
             lit = undefined;
-        };
-        const forget = () => {
-            if (taken && taken.image !== taken.from) taken.image.close();
-            taken = undefined;
-        };
-        const throughAge = ({image: from}: Photo, age: Age) => {
-            if (taken?.from !== from || taken.age !== age) {
-                forget();
-                const {lens} = AGES[age];
-                taken = {from, age, image: lens ? throughLens(from, lens) : from};
-            }
-            return taken.image;
         };
         const isDone = () => !!lit && lit.drawn === lit.squares && !lit.busy;
 
@@ -92,14 +78,14 @@ export default defineSketch({
                 try {
                     const dpi = panel.dpi();
                     const {canvas: own, gl} = makeContext(...photo.size);
-                    lit = {canvas: own, gl, dpi, drawn: 0, ...shadePlate(gl, grains, throughAge(photo, panel.age()), wholePlate(photo, dpi, panel.age()), {samples: SAMPLES})};
+                    lit = {canvas: own, gl, dpi, drawn: 0, ...shadePlate(gl, grains, photo.image, wholePlate(photo, dpi), {samples: SAMPLES})};
                 } catch (error) {
                     fail(error);
                 }
             },
             export: () => void save(),
-            // A different look, or size in inches, needs different grains or silver, so any picture is out of date.
-            change() {
+            // A different size in inches has a different number of grains, so any picture is out of date.
+            dpi() {
                 release();
                 isStale = true;
             },
@@ -110,15 +96,18 @@ export default defineSketch({
             try {
                 const next = await readPhoto(name, blob);
                 if (turn !== reading) return next.image.close();
+                const image = throughLens(next.image, LENS);
+                next.image.close();
                 release();
-                forget();
                 photo?.image.close();
-                photo = next;
+                photo = {...next, image};
                 isSample = sample;
                 problem = '';
                 isStale = true;
-            } catch {
-                if (turn === reading) problem = `${name} couldn’t be opened. Try a JPEG or PNG.`;
+            } catch (error) {
+                if (turn !== reading) return;
+                if (error instanceof Error && error.message.startsWith('This browser')) fail(error);
+                else problem = `${name} couldn’t be opened. Try a JPEG or PNG.`;
             }
         }
 
@@ -189,7 +178,7 @@ export default defineSketch({
                     try {
                         if (silver) letGo(silver);
                         const made = makeContext(w, h);
-                        const {squares, draw} = shadePlate(made.gl, grains, throughAge(photo, panel.age()), wholePlate(photo, panel.dpi(), panel.age()), {samples: 256, plate: true});
+                        const {squares, draw} = shadePlate(made.gl, grains, photo.image, wholePlate(photo, panel.dpi()), {samples: 256, plate: true});
                         for (let i = 0; i < squares; i++) draw(i);
                         silver = made.canvas;
                     } catch (error) {
@@ -206,7 +195,6 @@ export default defineSketch({
                 reading++;
                 release();
                 if (silver) letGo(silver);
-                forget();
                 photo?.image.close();
                 panel.destroy();
             },

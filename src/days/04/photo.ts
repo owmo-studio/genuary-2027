@@ -36,25 +36,17 @@ export async function readPhoto(name: string, blob: Blob): Promise<Photo> {
 /** How big the picture prints, in inches. This sets the grain too: a real plate has the same number of grains to the inch at any size. */
 export const inches = ({size}: Photo, dpi: number) => size.map(side => side / dpi) as [number, number];
 
-/** Only slightly soft, so that details stay clear. */
-const LENS: Lens = {soft: 0.00025, edge: 0.001, glow: 0.08, wide: 0.014, dim: 0.3};
+/** The lens that takes the photo. Only slightly soft, so that details stay clear. */
+export const LENS: Lens = {soft: 0.00025, edge: 0.001, glow: 0.08, wide: 0.014, dim: 0.3};
 
-/** How old the picture looks. They're here to compare, and only one will stay. `current` leaves the photo alone, so only the grains change it. */
-export const AGES = {
-    current: {name: 'Current', exposure: EXPOSURES.plain, lens: undefined},
-    old: {name: 'Tone + lens', exposure: EXPOSURES.old, lens: LENS},
-    rose: {name: 'With rose', exposure: EXPOSURES.rose, lens: LENS},
-} satisfies Record<string, {name: string; exposure: Look['exposure']; lens?: Lens}>;
-export type Age = keyof typeof AGES;
-
-/** The whole plate, seen straight on, with fresh and deep dyes. */
-export const wholePlate = (photo: Photo, dpi: number, age: Age): Look => ({
+/** The whole plate, seen straight on. The dyes are fresh and deep, and the silver responds like an old plate's. */
+export const wholePlate = (photo: Photo, dpi: number): Look => ({
     plate: inches(photo, dpi),
     middle: [0.5, 0.5],
     tall: inches(photo, dpi)[1] * GRAINS_PER_INCH,
-    light: 29.8,
+    light: 20.1,
     lamp: [1.006, 1, 1.015],
-    exposure: AGES[age].exposure,
+    exposure: EXPOSURES.old,
     dyes: 'fresh',
     depth: 1.2,
 });
