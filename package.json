@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@owmo/engine": "^1.3.0",
+    "@owmo/path-marcher": "github:owmo-studio/path-marcher#v1.6.1",
     "astro": "^7.5.3"
   },
   "devDependencies": {
