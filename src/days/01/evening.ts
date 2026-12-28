@@ -196,12 +196,15 @@ export function haveDinner(random: Random): Evening {
     const isFree = (x: number, y: number, r: number) => inside(x, y, r) && taken.every(other => Math.hypot(x - other.x, y - other.y) > r + other.r);
     const claim = (x: number, y: number, r: number) => taken.push({x, y, r});
     /** The nearest free spot to where somebody would have put it down. */
-    const find = (x: number, y: number, r: number, reach = 0.5) => {
+    const find = (x: number, y: number, r: number, reach = 0.5, long = {half: 0, turn: 0}) => {
+        // Long things, such as a bread board, claim a row of circles.
+        const [lx, ly] = [Math.cos(long.turn) * long.half, Math.sin(long.turn) * long.half];
+        const row = long.half ? [-1, 0, 1] : [0];
         for (let i = 0; i < 160; i++) {
             const [t, d] = [luck.uniform(Math.PI * 2), (i / 160) ** 0.8 * reach];
             const at = {x: x + Math.cos(t) * d, y: y + Math.sin(t) * d};
-            if (isFree(at.x, at.y, r)) {
-                claim(at.x, at.y, r);
+            if (row.every(i => isFree(at.x + i * lx, at.y + i * ly, r))) {
+                for (const i of row) claim(at.x + i * lx, at.y + i * ly, r);
                 return at;
             }
         }
@@ -222,6 +225,13 @@ export function haveDinner(random: Random): Evening {
         const isAbsent = guest.who === 'absent';
         const plateAt = place(seat, isAbsent ? 0 : luck.jitter(guest.leans * 0.02, 0.02), isAbsent ? 0.17 : luck.uniform(0.165, 0.2));
         claim(plateAt.x, plateAt.y, 0.137);
+        // Nobody has moved anything at an unused place, so keep the whole setting clear.
+        if (isAbsent) {
+            for (const [x, y] of [[-0.19, 0.1], [-0.19, 0.17], [-0.19, 0.24], [0.165, 0.1], [0.165, 0.17], [0.165, 0.24]]) {
+                const at = place(seat, x, y);
+                claim(at.x, at.y, x < 0 ? 0.06 : 0.02);
+            }
+        }
         return plateAt;
     });
 
@@ -370,9 +380,9 @@ export function haveDinner(random: Random): Evening {
             crumbs(at.x, at.y, 0.08, 24, icing[2]);
         }
     } else {
-        const at = find(along(luck.uniform(-0.3, 0.3)).x, 0, 0.125, 0.4);
+        const turn = round ? luck.uniform(3) : luck.jitter(0, 0.25);
+        const at = find(along(luck.uniform(-0.3, 0.3)).x, 0, 0.108, 0.5, {half: 0.055, turn});
         if (at) {
-            const turn = round ? luck.uniform(3) : luck.jitter(0, 0.25);
             add('dish', at.x, at.y, [0.165, 0.112], {turn, a: [luck.uniform(0.45, 0.62)], c: [plate[0], plate[1], sauce]});
             add('spoon', at.x + 0.05 * Math.cos(turn), at.y + 0.05, [0.026, 0.12], {turn: turn - luck.uniform(0.6, 2), base: 0.03, a: [0.05], c: [STEEL]});
         }
@@ -419,9 +429,15 @@ export function haveDinner(random: Random): Evening {
         }
     }
 
-    const breadAt = find(along(luck.uniform(-0.9, 0.9)).x, 0, 0.115, 0.55);
+    // Turned whichever way there's room for it.
+    const breadGoal = along(luck.uniform(-0.9, 0.9)).x;
+    let breadAt: {x: number; y: number} | undefined;
+    let turn = 0;
+    for (let i = 0; i < 8 && !breadAt; i++) {
+        turn = luck.uniform(-0.6, 0.6) * (1 + i * 0.4) + (luck.chance() ? Math.PI : 0);
+        breadAt = find(breadGoal, 0, 0.074, 0.75, {half: 0.095, turn});
+    }
     if (breadAt) {
-        const turn = luck.uniform(-0.5, 0.5) + (luck.chance() ? Math.PI : 0);
         add('board', breadAt.x, breadAt.y, [0.17, 0.075], {turn, c: colours('#7d5229', '#c79a62')});
         add('loaf', breadAt.x - Math.cos(turn) * 0.05, breadAt.y - Math.sin(turn) * 0.05, [0.1, 0.05], {turn, base: 0.018, a: [luck.uniform(-0.01, 0.07)], c: colours('#8a4c1e', '#c98a48', '#efdfbd')});
         crumbs(breadAt.x + Math.cos(turn) * 0.05, breadAt.y + Math.sin(turn) * 0.05, 0.05, 46, CRUST);

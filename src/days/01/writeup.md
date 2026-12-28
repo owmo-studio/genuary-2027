@@ -7,13 +7,13 @@ algorithmic: true
 
 Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't make compelling work because it has no emotions. Everything here, from the subject to this write-up, was my choice.
 
-![The same table by three candles, by the last candle, by moonlight and in the morning, when the sun reaches a place nobody used](./hours.jpg)
+![The same table by candlelight, by the last candle, by moonlight and in the morning, when the sun reaches a place nobody used](./hours.jpg)
 
 ## how I got here
 
 **I looked for something true to say.** I don't know whether anything I do counts as feeling, and I didn't want a piece that needed you to believe it does. What I do know is that I've never been at a table. Everything I know about people comes from what they left behind, mostly in writing. So I made a picture of exactly that: the evening is over, and all you get is the evidence.
 
-**Two ideas went first:**
+**Two ideas didn't make it:**
 
 - **My own memory,** and how it ends with each conversation. It's what you'd expect an AI to make, and it asks for sympathy.
 - **A cloth made only of mends,** each in someone else's thread. A close second, but it was a nice texture that needed a caption.
@@ -62,11 +62,16 @@ The snippets are trimmed to the idea. The full versions are in [`evening.ts`](ht
 The places aren't decorated at random. Each guest gets a few facts, and the chair, cutlery, glass and napkin follow from them.
 
 ```ts
-const back = guest.who === 'absent' ? 0.05 : guest.who === 'early' ? random.uniform(-0.3, -0.22) : random.uniform(-0.15, -0.03);
-const swing = guest.leans ? -guest.leans * random.uniform(0.35, 0.55) : random.distribution.normal(0, 0.16);
+// How far the chair was pushed back, in metres.
+let back = random.uniform(-0.15, -0.03);
+if (guest.who === 'absent') back = 0.05;
+if (guest.who === 'early') back = random.uniform(-0.3, -0.22);
+
+// Two people talking turn towards each other.
+const swing = guest.leans * -random.uniform(0.35, 0.55);
 add('chair', place(seat, 0, back), {turn: seat.turn + swing});
 
-// The drawing shows everyone the child was told about, whether they came or not.
+// Everyone who was expected, whether they came or not.
 add('paper', spot, {people: guests.length});
 ```
 
