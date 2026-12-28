@@ -115,7 +115,7 @@ export function makeHome(random: Random, isWooden = false): Home {
         spare: random.pick(WOODS.filter(other => other !== wood)),
         isRound: random.chance(0.35),
         hasRush: random.chance(0.5),
-        fur: random.pick([colours('#a8703a', '#6b3d1c', '#e6d3b4'), colours('#77716a', '#3b3734', '#d8d2c6'), colours('#2a2725', '#171514', '#2f2b29')]),
+        fur: random.pick([colours('#a8703a', '#6b3d1c', '#e6d3b4'), colours('#77716a', '#3b3734', '#d8d2c6'), colours('#403b38', '#24211f', '#4d4743')]),
         plateStyle: random.integer(0, 3),
         smallPlate: random.pick(colours('#e2a53a', '#7fb0b8', '#d9806a')),
     };

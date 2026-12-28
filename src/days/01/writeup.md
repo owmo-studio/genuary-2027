@@ -52,7 +52,7 @@ Every life starts with a first dinner and a move. After that it varies: friends,
 ### What you can do
 
 - **Tap or click** to lean in, and again to lean back. The night waits for you at morning.
-- **Drag sideways** to move through the night, and on into the next evening. Left alone, each takes 48 seconds.
+- **Drag sideways** to move through the night, and on into the next evening. Left alone, each takes 36 seconds.
 - **Refresh** for someone else's life.
 
 ## how it works
@@ -114,14 +114,14 @@ float shape(vec2 p) {
 
 ![Two points on a table. The path from one hits a bottle on its way to the light, and the path from the other is clear](./graphics/shadow.svg)
 
-For every pixel, the shader walks across the height map towards the light. If anything is taller than the path, that pixel is in shadow. The steps grow as they go, so a crumb and a bottle both cast a shadow in 46 steps or fewer.
+For every pixel, the shader walks across the height map towards the light. If anything is taller than the path, that pixel is in shadow. The steps grow as they go, so a crumb and a bottle both cast a shadow in 60 steps or fewer.
 
 ```glsl
-for (int i = 0; i < 46; i++) {
+for (int i = 0; i < 60; i++) {
     float ray = z + s * climb;
     float there = heightAt(p + toLight * s);
     dark = max(dark, clamp((there - ray) / (blur * s), 0., 1.));
-    s += s * .115 + pixel;
+    s += s * .085 + pixel;
 }
 ```
 

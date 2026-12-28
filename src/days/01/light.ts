@@ -37,14 +37,14 @@ vec4 shapeAt(vec2 p, float fine) {
 // Walk from a point towards a light across the relief map. Anything taller than the ray is in the way.
 float shadow(vec2 p, float z, vec2 way, float climb, float reach, float blur, float jitter) {
     float s = camera.z * (1. + jitter * .8), stride = camera.z, dark = 0.;
-    for (int i = 0; i < 46; i++) {
+    for (int i = 0; i < 60; i++) {
         float ray = z + s * climb;
         if (s > reach || ray > .33 || dark > .97) break;
         vec2 q = p + way * s;
         if (!isOn(toMap(q, wide))) break;
         vec4 there = shapeAt(q, min(stride * .57, .02));
         dark = max(dark, clamp((there.r - ray) / (blur * s + .0006), 0., 1.) * there.b);
-        stride = s * .115 + camera.z * .7; s += stride;
+        stride = s * .085 + camera.z * .7; s += stride;
     }
     return 1. - dark;
 }

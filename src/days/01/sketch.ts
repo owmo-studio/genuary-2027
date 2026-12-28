@@ -5,7 +5,7 @@ import {makeScene, type Relief, type View} from './scene';
 import {makeYears} from './years';
 
 /** Seconds from one dinner to the next, and how much of that is spent opening and closing your eyes. */
-const NIGHT = 48;
+const NIGHT = 36;
 const BLINK = 0.022;
 /** How much closer a tap brings you, and how long it takes to lean in. */
 const CLOSER = {zoom: 2.7, seconds: 1.1};
