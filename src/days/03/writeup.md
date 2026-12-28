@@ -58,6 +58,17 @@ Turning the cameras inward looks like the obvious way to aim them all at the sam
 3. **Travel about a sixth of the distance.** These cameras are 14 in away and cover 2.4 in from first to last. One [print studio's guide](https://parallaxprinting.squarespace.com/lenticular-3d-guide) suggests a sixth to a fifth. More gives stronger depth, but blurs whatever is far from the surface.
 4. **Space them evenly and number them from the left.** For lenses running side to side, move the camera up and down instead and start from the top.
 
+**For another distance,** choose it first and work the rest out from there. These are for a print 6 in wide, with 1 unit as 1 inch and a 36 mm sensor:
+
+| Seen from | Focal length | Camera travel | Shift X, first to last |
+| --- | --- | --- | --- |
+| 14 in | 84 mm | 2.4 in | 0.2 to −0.2 |
+| 2 ft | 144 mm | 4 in | 0.33 to −0.33 |
+| 3 ft | 216 mm | 6 in | 0.5 to −0.5 |
+| 6 ft | 432 mm | 12 in | 1 to −1 |
+
+**If the scene isn't built at the size of the print,** keep the proportions. For 3 ft and a 6 in print, the cameras go 6 times as far away as the frame is wide at the focal plane, and travel exactly one frame width. The focal length and shift stay the same.
+
 Some choices in the scene help too. The tools overlap at different depths, the pegboard's holes give your eyes something to line up with, and nothing that floats forward touches the left or right edge.
 
 Motion and flips are simpler: keep the camera still and change the scene. Leaving most of the picture unchanged hides the ghosting between frames.
@@ -122,6 +133,17 @@ Changing the viewing distance later never changes the pictures, only the spacing
 ![Twelve views spread by a 54 degree sheet and a 35 degree sheet. The eyes are 2.1 views apart on the first and 3.4 on the second](./graphics/angle.svg)
 
 Two numbers matter. **The viewing angle decides the effect.** A narrow sheet packs the views closer together, so your eyes land further apart in the sequence and see more depth. A wide sheet holds each picture for longer as you turn it, which suits flips and motion. The numbers above are for twelve views held 14 in away.
+
+**Standing further back brings your eyes closer together in the sequence.** With twelve views:
+
+| Seen from | 54° sheet | 35° sheet |
+| --- | --- | --- |
+| 14 in | 2.1 views apart | 3.4 views apart |
+| 2 ft | 1.2 | 2.0 |
+| 3 ft | 0.8 | 1.3 |
+| 6 ft | 0.4 | 0.7 |
+
+Below one view, both eyes land on the same picture in places, so the depth turns flat or patchy. A narrower sheet moves them apart again. More views smooth out the patches, if they fit.
 
 **The LPI decides the distance.** Fine lenses disappear up close. Coarse ones are visible, but hold more views and work from across a room.
 
