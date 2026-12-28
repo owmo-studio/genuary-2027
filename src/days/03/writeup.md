@@ -111,7 +111,11 @@ Strips and printer dots rarely match either. At 720 dpi, a 50 LPI lens covers 14
 | Whether the cameras move sideways or up and down | Which way the lenses run. It has to match the cameras |
 | The shape of the picture | Print size, sheet, viewing distance and printer |
 
-So one set of renders works for any sheet its views fit on (see section 7), and for any distance. Only changing the depth, the number of views or the direction means rendering again.
+**When you render,** choose the viewing distance first. Put the cameras that far from the focal plane, at the size of the print, and use lens shift to set the plane where you want it.
+
+**In the tool,** enter the same distance and leave **Focal plane** at "As made". It's there for fine-tuning, or for pictures you can't render again. It isn't a replacement for lens shift: these views would have to slide by 40% of the picture's width if they'd been rendered without it, which is far more than the slider allows.
+
+Changing the viewing distance later never changes the pictures, only the spacing of the strips. The print still works, but the depth looks most natural from the distance it was rendered for.
 
 ### 6. Pick a sheet
 
