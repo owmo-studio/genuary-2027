@@ -44,10 +44,10 @@ const PLAIN: Exposure = {
 };
 
 export const EXPOSURES = {
-    /** No adjustments at all: the photo through the grains, and back. The reference that every other look is judged against. */
+    /** No adjustments at all: the photo through the grains, and back. This is the tool's look. */
     plain: PLAIN,
     /**
-     * The photo as a plate would have taken it. The scene's light comes back out of the digital photo, and the emulsion
+     * An alternative that the tool doesn't use: the photo as an old plate would have taken it. The scene's light comes back out of the digital photo, and the emulsion
      * turns it into silver. How the camera squeezed it and how the emulsion responded are estimates. Each hue is set so the
      * finished plate treats known colours as Flemming Sorvin's study of Autochromes found, and the uneven cast keeps middle greys neutral.
      */

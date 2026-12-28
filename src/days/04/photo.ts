@@ -35,12 +35,12 @@ export async function readPhoto(name: string, blob: Blob): Promise<Photo> {
 /** How big the picture prints, in inches. This sets the grain too: a real plate has the same number of grains to the inch at any size. */
 export const inches = ({size}: Photo, dpi: number) => size.map(side => side / dpi) as [number, number];
 
-/** The whole plate, seen straight on: exposed through fresh dyes, and looked at once they have worn. */
+/** The whole plate, seen straight on, with fresh dyes. Nothing is adjusted: only the grains change the colours. */
 export const wholePlate = (photo: Photo, dpi: number): Look => ({
     plate: inches(photo, dpi),
     middle: [0.5, 0.5],
     tall: inches(photo, dpi)[1] * GRAINS_PER_INCH,
     light: 22,
-    exposure: EXPOSURES.worn,
-    dyes: 'worn',
+    exposure: EXPOSURES.plain,
+    dyes: 'fresh',
 });
