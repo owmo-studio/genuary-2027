@@ -76,17 +76,44 @@ Put the focal plane on whatever has to be sharp, such as a face or lettering. Fo
 
 ### 4. Line the strips up with the lenses
 
+There are always as many strips under a lens as there are images: twelve images, twelve strips. That part is simple. What needs care is exactly where each group of strips sits.
+
 ![An eye above seven lenses. The lines through the outer lenses land further out than the lenses themselves](./graphics/strips.svg)
 
-You look straight down through the lenses in the middle, but at a slant through those near the edges. The strips have to spread out slightly to meet your eye. For a 50 LPI sheet held 14 in away, that means 49.93 groups of strips per inch, not 50.
+You look straight down through the lenses in the middle of the paper, but at a slant through those near its edges. A lens doesn't show what's directly below it. It shows whatever your line of sight lands on, and at the edges that's slightly further out. So the strips there move out to meet it.
 
-It sounds like nothing, but on a 6 in print it adds up to a fifth of a lens at each edge. With twelve views, the edges would be two or three views away from the middle.
+![Three lenses. In the middle, the eye sees view 3. At the edge it sees view 1, until the strips move over and it sees view 3 again](./graphics/edges.svg)
 
-- **Viewing distance** sets how much the strips spread. The further away you stand, the closer it gets to the sheet's own number.
-- **Strips per inch** is the number that matters most. Sheets and printers are both slightly off, so print the test page, find the band that turns black all at once, and enter its number. It then replaces the estimate.
-- **Strips and dots rarely match.** At 720 dpi, a 50 LPI lens covers 14.4 dots. A dot that falls between two strips takes a share of each colour, which avoids visible bands.
+Some strips do end up under the lens next door, but from where you stand, each lens still shows its own twelve. No view is lost or cut off, including the first and last. The shift only makes the edges of the paper show the same view as the middle. The diagrams exaggerate it.
 
-### 5. Pick a sheet
+**The closer you are, the bigger the shift,** because you see the edges at a steeper slant. From far away you look at every lens almost straight on, and the strips can sit right under them. For a 50 LPI sheet, that's 49.93 groups of strips per inch from 14 in away, and 49.99 from 6 ft.
+
+**The wider the print, the more it matters.** The middle looks right either way. This is what happens at each edge if you skip the shift, with twelve views on a 50 LPI sheet seen from 14 in:
+
+| Print width | Edges are off by | What you see |
+| --- | --- | --- |
+| 6 in | 2 or 3 views | 3D still works, but a flip changes at one edge before the other |
+| 16 in | about half a lens | part of the picture jumps to the wrong set of views |
+
+Two settings control this:
+
+- **Viewing distance** is the estimate. Set it to where the print will be seen from. It doesn't have to be exact: if it's a bit off, the edges show a neighbouring view.
+- **Strips per inch** is the measured number, and replaces the estimate. Sheets and printers are both slightly off, so print the test page, look at it from your viewing distance, and enter the number of the band that turns black all at once. That includes the shift for distance too.
+
+Strips and printer dots rarely match either. At 720 dpi, a 50 LPI lens covers 14.4 dots. A dot that falls between two strips takes a share of each colour, which avoids visible bands.
+
+### 5. What's set in the render, and what in the tool
+
+| In the render | In the tool |
+| --- | --- |
+| How strong the depth is, from how far the cameras travel | Which depth sits on the paper, with **Focal plane** |
+| How many views there are | How many strips go under each lens, to match |
+| Whether the cameras move sideways or up and down | Which way the lenses run. It has to match the cameras |
+| The shape of the picture | Print size, sheet, viewing distance and printer |
+
+So one set of renders works for any sheet its views fit on (see section 7), and for any distance. Only changing the depth, the number of views or the direction means rendering again.
+
+### 6. Pick a sheet
 
 ![Twelve views spread by a 54 degree sheet and a 35 degree sheet. The eyes are 2.1 views apart on the first and 3.4 on the second](./graphics/angle.svg)
 
@@ -104,7 +131,7 @@ Two numbers matter. **The viewing angle decides the effect.** A narrow sheet pac
 
 The LPI and angles come from the sheets in the tool, and the distances are estimates. Any sheet can do any effect, only less well. A 50 LPI, 54° sheet will show 3D, but with less depth than a narrow one.
 
-### 6. Work out how many images fit
+### 7. Work out how many images fit
 
 Divide the printer's resolution by the LPI. That's how many dots fit under a lens, and each view needs at least one.
 
