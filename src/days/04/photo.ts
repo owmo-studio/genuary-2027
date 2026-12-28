@@ -2,22 +2,23 @@ import type {Look} from './look';
 import {EXPOSURES} from './exposure';
 import {GRAINS_PER_INCH} from './grains';
 
-/** A photo that's ready to expose, with the plate that fits it. */
+/** A photo that's ready to expose. */
 export interface Photo {
     name: string;
     /** Upside down, because the plate counts from the bottom up. */
     image: ImageBitmap;
-    /** The plate's size in inches. The long side is always 6, and the short side follows the photo, so nothing is cropped. */
-    plate: [number, number];
+    /** The size to render it at, in pixels: the photo's own, unless it was too big. */
+    size: [number, number];
+    isShrunk: boolean;
 }
 
-const LONG_SIDE = 6;
-const MOST_PIXELS = 4096;
+/** The longest side to render. The path tracer keeps several full-size images, so more could run out of graphics memory. */
+const LONGEST = 4096;
 
 /** Reads a photo without sending it anywhere. */
 export async function readPhoto(name: string, blob: Blob): Promise<Photo> {
     const full = await createImageBitmap(blob);
-    const scale = Math.min(1, MOST_PIXELS / Math.max(full.width, full.height));
+    const scale = Math.min(1, LONGEST / Math.max(full.width, full.height));
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = [full.width, full.height].map(side => Math.max(1, Math.round(side * scale)));
     const ctx = canvas.getContext('2d')!;
@@ -27,17 +28,18 @@ export async function readPhoto(name: string, blob: Blob): Promise<Photo> {
     ctx.imageSmoothingQuality = 'high';
     ctx.setTransform(1, 0, 0, -1, 0, canvas.height);
     ctx.drawImage(full, 0, 0, canvas.width, canvas.height);
-    const inches = LONG_SIDE / Math.max(full.width, full.height);
-    const plate = [full.width, full.height].map(side => Math.max(0.5, Math.round(side * inches * 100) / 100)) as [number, number];
     full.close();
-    return {name, image: await createImageBitmap(canvas), plate};
+    return {name, image: await createImageBitmap(canvas), size: [canvas.width, canvas.height], isShrunk: scale < 1};
 }
 
+/** How big the picture prints, in inches. This sets the grain too: a real plate has the same number of grains to the inch at any size. */
+export const inches = ({size}: Photo, dpi: number) => size.map(side => side / dpi) as [number, number];
+
 /** The whole plate, seen straight on: exposed through fresh dyes, and looked at once they have worn. */
-export const wholePlate = ({plate}: Photo): Look => ({
-    plate,
+export const wholePlate = (photo: Photo, dpi: number): Look => ({
+    plate: inches(photo, dpi),
     middle: [0.5, 0.5],
-    tall: plate[1] * GRAINS_PER_INCH,
+    tall: inches(photo, dpi)[1] * GRAINS_PER_INCH,
     light: 23.5,
     exposure: EXPOSURES.worn,
     dyes: 'worn',
