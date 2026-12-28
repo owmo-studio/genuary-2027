@@ -6,11 +6,13 @@ import {TILE} from './grains';
  */
 export const PLATE_GLSL = /* glsl */ `
 // Light that gets through the middle of an average grain, in linear red, green and blue.
-const vec3 DYES[3] = vec3[3](vec3(0.80, 0.13, 0.035), vec3(0.09, 0.33, 0.07), vec3(0.10, 0.065, 0.42));
+const vec3 DYES[3] = vec3[3](vec3(0.82, 0.085, 0.02), vec3(0.17, 0.36, 0.055), vec3(0.085, 0.085, 0.45));
 // The mix: 3 orange to 4 green to 3 violet.
 const vec3 SHARES = vec3(0.3, 0.4, 0.3);
 // Half the thickness of an average grain after pressing, and how round its rim stays.
 const float THICK = 0.17, RIM = 0.11;
+
+const float KEPT_RIM = 0.42, KEPT_MIDDLE = 0.70, KEPT_WIDTH = 0.08;
 
 struct Grain {
     float edge;   // distance to its outline, negative inside
@@ -43,7 +45,7 @@ float gritAt(vec2 p) {
 float pinholeAt(vec2 p) {
     vec2 cell = floor(p);
     vec3 random = vec3(plateHash(uvec3(ivec3(ivec2(cell), 11) + 100000))) / 4294967295.0;
-    if (random.z > 0.35) return 1.0;
+    if (random.z > 0.25) return 1.0;
     return length(p - cell - 0.2 - 0.6 * random.xy) - 0.05 - 0.2 * random.z;
 }
 
@@ -66,17 +68,26 @@ Grain grainAt(vec2 p) {
     return g;
 }
 
-// Dye soaks into starch unevenly: blotchy, a little stronger toward the rim, with creases from the press.
+// Dye soaks into starch unevenly: fine specks, faint blotches, and a little stronger toward the rim.
 float dyeAt(vec2 p, Grain g) {
-    float blotches = gritAt(p * 5.0 + g.number) + 0.6 * gritAt(p * 13.0 - g.number) - 0.8;
-    float crease = smoothstep(0.10, 0.0, abs(gritAt(p * 2.6 + g.number * 1.7) - 0.5)) * smoothstep(-0.1, -0.3, g.edge);
-    return 1.0 + 0.45 * blotches + 0.3 * smoothstep(-0.16, -0.02, g.edge) + 0.25 * crease;
+    float turn = g.number * 2.4;
+    p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
+    float blotches = gritAt(p * 5.0 + g.number) + 0.9 * gritAt(mat2(0.8, 0.6, -0.6, 0.8) * p * 19.0 - g.number) - 0.95;
+    float specks = smoothstep(0.72, 0.95, gritAt(p * 11.0 + g.number * 1.7));
+    return 1.0 + 0.4 * blotches + 0.5 * specks + 0.45 * smoothstep(-0.2, -0.02, g.edge);
 }
 
 // How far light travels straight through a grain at a point. The rim is thinner than the middle.
 float thicknessAt(Grain g) {
     float in_ = max(-g.edge, 0.0), rim = max(RIM - in_, 0.0);
     return in_ <= 0.0 ? 0.0 : 2.0 * (g.thick - RIM + sqrt(max(RIM * RIM - rim * rim, 0.0)));
+}
+
+// The plain shader's stand-in for the path tracer. Starch scatters some light into the carbon around it, most of all
+// near the rim, where the grain is also thinner. Fitted to renders of the same grains.
+vec3 throughGrain(vec2 p, Grain g) {
+    float kept = mix(KEPT_RIM, KEPT_MIDDLE, smoothstep(0.0, -KEPT_WIDTH, g.edge));
+    return kept * exp(-g.absorbs * dyeAt(p, g) * thicknessAt(g));
 }
 
 // White light through every grain together. The backlight and the exposure are balanced against it, so that greys stay grey.

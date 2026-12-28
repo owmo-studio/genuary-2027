@@ -30,7 +30,7 @@ function makeRandom(seed: number) {
 /** The shortest way across the tile, which wraps around. */
 const wrap = (d: number) => d - TILE * Math.round(d / TILE);
 
-export function makeGrains({seed = 7, spread = 1.1, gap = 0.035, corner = 0.07} = {}): Grains {
+export function makeGrains({seed = 7, spread = 1.13, gap = 0.02, corner = 0.05} = {}): Grains {
     const random = makeRandom(seed);
     const count = TILE * TILE;
     const x = new Float64Array(count), y = new Float64Array(count), r = new Float64Array(count);
@@ -39,7 +39,9 @@ export function makeGrains({seed = 7, spread = 1.1, gap = 0.035, corner = 0.07} 
         x[i] = (i % TILE) + 1.4 * random();
         y[i] = Math.floor(i / TILE) + 1.4 * random();
         // Lumière sieved for grains 10 to 15 micrometres wide. Most are in between, and a few smaller ones got through.
-        const micrometres = random() < 0.12 ? 7 + 3 * random() : 10 + 2.5 * (random() + random());
+        // A few large ones did too, which stand out in microscope photos.
+        const sieve = random();
+        const micrometres = sieve < 0.16 ? 6.5 + 3.5 * random() : sieve < 0.985 ? 10 + 2.5 * (random() + random()) : 17 + 5 * random();
         r[i] = micrometres / 12.7 / 2;
     }
 
@@ -60,7 +62,7 @@ export function makeGrains({seed = 7, spread = 1.1, gap = 0.035, corner = 0.07} 
         const room = pass < 60 ? 1.14 : 1;
         for (let i = 0; i < count; i++) {
             const cx = Math.floor(x[i]), cy = Math.floor(y[i]);
-            for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) for (const j of near(cx + ox, cy + oy)) {
+            for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) for (const j of near(cx + ox, cy + oy)) {
                 if (j <= i) continue;
                 const dx = wrap(x[j] - x[i]), dy = wrap(y[j] - y[i]);
                 const distance = Math.hypot(dx, dy) || 1e-6;
@@ -76,7 +78,7 @@ export function makeGrains({seed = 7, spread = 1.1, gap = 0.035, corner = 0.07} 
 
     // Pressing spreads each grain, a little more one way than the other and never quite evenly.
     const bend = Array.from({length: count}, () => {
-        const oval = 0.1 * random(), three = 0.05 * random(), five = 0.03 * random();
+        const oval = random() < 0.12 ? 0.14 + 0.1 * random() : 0.1 * random(), three = 0.05 * random(), five = 0.05 * random();
         const a = random() * 7, b = random() * 7, c = random() * 7;
         return [oval * Math.cos(a), oval * Math.sin(a), three * Math.cos(b), three * Math.sin(b), five * Math.cos(c), five * Math.sin(c)];
     });
@@ -90,7 +92,7 @@ export function makeGrains({seed = 7, spread = 1.1, gap = 0.035, corner = 0.07} 
         close.length = 0;
         for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) for (const i of near(cx + ox, cy + oy)) {
             const dx = Math.max(0, Math.abs(wrap(x[i] - cx - 0.5)) - 0.5), dy = Math.max(0, Math.abs(wrap(y[i] - cy - 0.5)) - 0.5);
-            if (Math.hypot(dx, dy) - 1.2 * r[i] < 0.6) close.push(i);
+            if (Math.hypot(dx, dy) - 1.3 * r[i] < 0.6) close.push(i);
         }
         for (let ty = 0; ty < TEXELS; ty++) for (let tx = 0; tx < TEXELS; tx++) {
             const px = cx + (tx + 0.5) / TEXELS, py = cy + (ty + 0.5) / TEXELS;
@@ -98,7 +100,7 @@ export function makeGrains({seed = 7, spread = 1.1, gap = 0.035, corner = 0.07} 
             for (const i of close) {
                 const dx = wrap(px - x[i]), dy = wrap(py - y[i]);
                 const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance - 1.2 * r[i] > second) continue;
+                if (distance - 1.3 * r[i] > second) continue;
                 const c = dx / (distance + 1e-6), s = dy / (distance + 1e-6);
                 const c2 = c * c - s * s, s2 = 2 * c * s, c3 = c2 * c - s2 * s, s3 = s2 * c + c2 * s, c5 = c3 * c2 - s3 * s2, s5 = s3 * c2 + c3 * s2;
                 const b = bend[i];

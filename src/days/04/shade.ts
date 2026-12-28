@@ -30,7 +30,7 @@ void main() {
         vec2 jitter = fract(vec2(0.7548777, 0.5698403) * float(i) + turn);
         vec2 p = (gl_FragCoord.xy + jitter - 0.5 - size * 0.5) / size.y * ${look.tall.toFixed(2)} + vec2(${x.toFixed(3)}, ${y.toFixed(3)});
         Grain g = grainAt(p);
-        ${plate ? 'sum += vec3(silverAt(p, g));' : 'sum += backlight() * silverAt(p, g) * (g.edge < 0.0 ? exp(-g.absorbs * dyeAt(p, g) * thicknessAt(g)) : vec3(pinholeAt(p) < 0.0));'}
+        ${plate ? 'sum += vec3(silverAt(p, g));' : 'sum += backlight() * silverAt(p, g) * (g.edge < 0.0 ? throughGrain(p, g) : vec3(pinholeAt(p) < 0.0));'}
     }
     colour = vec4(showLinear(sum / ${samples}.0), 1.0);
 }`));
