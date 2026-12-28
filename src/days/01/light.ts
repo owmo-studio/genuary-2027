@@ -175,13 +175,16 @@ const smooth = (a: number, b: number, t: number) => {
 };
 const mix3 = (a: number[], b: number[], t: number) => a.map((value, i) => lerp(value, b[i], t));
 
+/** When the window goes from moonlight to sunlight. Both are dark at that moment. */
+const MOONSET = 0.68;
+
 /** One night, from the last of the candles to the morning. `night` runs from 0 to 1. */
 function lightAt(night: number, side: number, season: number) {
     let sky = mix3([0.022, 0.03, 0.058], [0.036, 0.056, 0.108], smooth(0.08, 0.36, night));
     sky = mix3(sky, [0.12, 0.17, 0.26], smooth(0.58, 0.76, night));
     sky = mix3(sky, [0.15, 0.195, 0.29], smooth(0.76, 1, night));
-    const isMoon = night < 0.68;
-    const along = isMoon ? smooth(0.24, 0.68, night) : smooth(0.7, 1, night);
+    const isMoon = night < MOONSET;
+    const along = isMoon ? smooth(0.24, MOONSET, night) : smooth(0.7, 1, night);
     const strength = isMoon ? smooth(0.24, 0.36, night) * (1 - smooth(0.58, 0.67, night)) : smooth(0.71, 0.86, night);
     const colour = isMoon ? [0.27, 0.39, 0.62] : mix3([2.9, 1.05, 0.3], mix3([2.75, 2.2, 1.6], [2.95, 2.1, 1.2], season), smooth(0.74, 1, night));
     const height = isMoon ? lerp(0.45, 0.7, along) : lerp(0.13, lerp(0.29, 0.46, season), along);
@@ -292,9 +295,13 @@ export function makeLight(gl: WebGL2RenderingContext, side: number, still: boole
             gl.uniform3f(at('sun'), direction[0], direction[1], direction[2]);
 
             // The patch of light crosses the table, and stops with one of its four panes on that place.
-            const [wx, wy] = [direction[0], direction[1]].map(value => value / Math.hypot(direction[0], direction[1]));
-            const panes = [-1, 1].flatMap(a => [-1, 1].map(b => ({x: morning.x + wy * 0.32 * a - wx * 0.54 * b, y: morning.y - wx * 0.32 * a - wy * 0.54 * b})));
-            const pane = panes.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
+            const panesAt = ([dx, dy]: number[]) => {
+                const [wx, wy] = [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)];
+                return [-1, 1].flatMap(a => [-1, 1].map(b => ({x: morning.x + wy * 0.32 * a - wx * 0.54 * b, y: morning.y - wx * 0.32 * a - wy * 0.54 * b})));
+            };
+            // Which pane is settled by where the light ends up. Choosing again as it moves would make the whole window jump.
+            const last = panesAt(lightAt(night < MOONSET ? MOONSET - 1e-6 : 1, side, season).direction).map(({x, y}) => Math.hypot(x, y));
+            const pane = panesAt(direction)[last.indexOf(Math.min(...last))];
             gl.uniform3f(at('morning'), morning.x, morning.y, smooth(0.85, 1, night));
             gl.uniform2f(at('window'), lerp(side * 0.35, pane.x, drift), lerp(-0.12, pane.y, drift));
 
