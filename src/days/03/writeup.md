@@ -1,6 +1,7 @@
 ---
 libraries: []
 algorithmic: false
+tag: tool
 ---
 
 A lenticular print hides several pictures under a sheet of tiny lenses, so it moves, flips or gains depth as you turn it. This tool weaves your images together to match a real lens sheet, previews the finished print, and exports a file at the exact size to print.

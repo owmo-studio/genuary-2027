@@ -20,7 +20,7 @@ Every push to `main` builds the site and publishes it to [owmo-studio.github.io/
 Each day is a folder with two files:
 
 - `sketch.ts` exports `defineSketch({config, setup})`. The site creates the [@owmo/engine](https://github.com/owmo-studio/engine) instance and passes it to `setup`, so every piece runs on it. Install any other library and draw with it on the engine's canvas.
-- `writeup.md` explains how the piece works. List extra libraries under `libraries`. Set `algorithmic: true` if every refresh makes a new work, and the page tags it as algorithmic art.
+- `writeup.md` explains how the piece works. List extra libraries under `libraries`. Set `algorithmic: true` if every refresh makes a new work, and the page tags it as algorithmic art. For anything else, name the kind of work with `tag`, such as `tag: tool`.
 
 If a write-up needs its own code, such as a calculator, put it in a `writeup.ts` beside it and the day's page loads it.
 

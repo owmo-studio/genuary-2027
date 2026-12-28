@@ -13,7 +13,7 @@ class CameraCalculator extends HTMLElement {
     <div>${field('width', 'Print width', number('width', '6', 0))}</div>
     <div>${field('distance', 'Viewing distance', number('distance', '14', 0))}</div>
     <div>${field('views', 'Views', number('views', '12', 2, '1'))}</div>
-    <div>${field('spread', 'Depth', '<select id="cam-spread"><option value="6">Normal (a sixth)</option><option value="5">Strong (a fifth)</option></select>')}</div>
+    <div>${field('spread', 'Depth', '<select id="cam-spread"><option value="6">Normal</option><option value="5">Strong</option></select>')}</div>
     <div>${field('frame', 'Frame width in your scene', number('frame', '', 0))}</div>
 </form>
 <div class="result" aria-live="polite"></div>

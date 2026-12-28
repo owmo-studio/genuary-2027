@@ -10,6 +10,7 @@ const {day} = Astro.props;
 const writeup = await getEntry('writeups', day.source);
 if (!writeup) throw new Error(`Day ${day.day} needs a writeup.md beside its sketch.ts`);
 const {Content} = await render(writeup);
+const tag = writeup.data.tag ?? (writeup.data.algorithmic && 'algorithmic art');
 const tools = ['@owmo/engine', ...writeup.data.libraries];
 ---
 
@@ -39,7 +40,7 @@ const tools = ['@owmo/engine', ...writeup.data.libraries];
     <article class="split frame" data-source={day.source}>
         <aside>
             <h2>write-up</h2>
-            {writeup.data.algorithmic && <p class="tag">algorithmic art</p>}
+            {tag && <p class="tag">{tag}</p>}
             <dl class="facts">
                 <dt>Made with</dt>
                 <dd>{tools.map(tool => <code>{tool}</code>)}</dd>
