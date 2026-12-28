@@ -718,6 +718,45 @@ export const THINGS = {
             return .006 + .013 * sqrt(clamp(x * 4., 0., 1.)) * (1. - .55 * x);
         }`,
 
+    feeder: `
+        // A baby's bottle on its side, with a little left in it.
+        float shape(vec2 p) {
+            float w = .021 + .0025 * smoothstep(.0, .02, abs(p.y + .022));
+            float glass = box(p + vec2(0, .022), vec2(w, .052), .012), collar = box(p - vec2(0, .038), vec2(.021, .0095), .003);
+            float teat = min(box(p - vec2(0, .053), vec2(.011, .009), .008), box(p - vec2(0, .064), vec2(.0052, .012), .005));
+            float d = min(glass, min(collar, teat)), h = .038 * dome(glass, .022);
+            vec3 milk = vec3(.8, .77, .68);
+            float level = smoothstep(.0012, -.0012, p.x - .004 - .002 * sin(p.y * 40.));
+            color = mix(vec3(.55, .62, .62), milk, level * smoothstep(-.001, -.004, glass)); gloss = .85; solid = .8;
+            for (float i = 0.; i < 5.; i++) color = mix(color, c1 * .6, fill(max(abs(p.y + .05 - i * .012) - .0006, abs(p.x - .009) - .004 - .003 * mod(i, 2.))) * .8);
+            if (teat < px) { color = vec3(.62, .4, .2); h = .012 + .014 * dome(teat, .009); gloss = .6; }
+            if (collar < px) { color = c1 * (.85 + .25 * step(.5, fract(p.x * 190.))); h = .04 * dome(collar, .02) + .004; gloss = .4; }
+            cover = fill(d); return h;
+        }`,
+
+    dummy: `
+        float shape(vec2 p) {
+            float plate = length(p * vec2(.8, 1.15)) - .0175 + .003 * smoothstep(.012, .0, abs(p.x)), ring = abs(length(p - vec2(0, -.014)) - .0125) - .0022;
+            float knob = length(p) - .006, d = min(plate, ring);
+            color = c1; gloss = .7; cover = fill(d);
+            float h = .008 + .005 * dome(plate, .012);
+            float holes = length(vec2(abs(p.x) - .0125, p.y)) - .0025;
+            if (holes < 0.) color *= .25;
+            if (ring < px) { color = c2; h = .016 + .003 * dome(ring, .003); }
+            if (knob < px) { color = c2; h = .018 + .003 * dome(knob, .006); }
+            return h;
+        }`,
+
+    sock: `
+        float shape(vec2 p) {
+            float leg = box(p - vec2(-.008, .014), vec2(.0125, .022), .005), foot = seg(p, vec2(-.008, -.012), vec2(.016, -.016)) - .0125;
+            float d = min(leg, foot), rib = step(.5, fract(p.x * 260.));
+            color = c1 * (.88 + .16 * noise(p * vec2(500., 260.)));
+            if (p.y > .02) color = c2 * (.8 + .25 * rib);
+            if (length(p - vec2(.024, -.017)) < .0105 || length(p - vec2(-.013, -.017)) < .008) color = c2;
+            cover = fill(d); gloss = .05; return .002 + .008 * dome(d, .009) + .0012 * fbm(p * 200.);
+        }`,
+
     cork: `
         float shape(vec2 p) { float d = box(p, vec2(.021, .0105), .002); cover = fill(d); color = mix(c1 * (.7 + .5 * noise(p * 420.)), c3, smoothstep(.013, .017, p.x)); return .02 * dome(max(abs(p.y) - .0105, -.0105), .0105); }`,
 

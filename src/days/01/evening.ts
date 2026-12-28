@@ -4,7 +4,7 @@ import type {Kind} from './things';
 // First somebody has dinner. Then everybody leaves. Only what they left is ever drawn.
 
 /** What kind of evening it was. It decides almost everything else. */
-export type Occasion = 'supper' | 'birthday' | 'argument' | 'cards' | 'date' | 'alone' | 'moving';
+export type Occasion = 'supper' | 'birthday' | 'argument' | 'cards' | 'date' | 'alone' | 'moving' | 'newborn';
 type Colour = [number, number, number];
 export interface Thing {
     kind: Kind;
@@ -84,6 +84,7 @@ const FLOORS = [
 const WINE = hex('#4a0a18');
 const JUICE = hex('#d8741a');
 const STEEL = hex('#8f8d89');
+const COFFEE = hex('#2c170c');
 const BRASS = hex('#b08a45');
 const CARDBOARD = colours('#a57c50', '#c9ae84');
 const MENUS = ['fish', 'mussels', 'pasta', 'chicken'] as const;
@@ -142,7 +143,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     const flames: Flame[] = [];
     const luck = random.fork('luck');
     const people = random.fork('people');
-    const isMeal = occasion !== 'cards' && occasion !== 'moving';
+    const isMeal = occasion !== 'cards' && occasion !== 'moving' && occasion !== 'newborn';
     const {floor, plateStyle} = home;
     // Nobody unpacks a tablecloth on the first night.
     const {pattern, c: cloth, napkin, plate} = occasion === 'moving' ? {...home.cloth, pattern: 0, c: BARE} : home.cloth;
@@ -184,6 +185,8 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         for (const guest of guests) Object.assign(guest, {finished: false, level: guest.who === 'child' ? guest.level : people.uniform(0.3, 0.85)});
         Object.assign(guests[order[0]], {who: 'early', drink: 'wine'});
     } else if (isMeal && count > 2 && people.chance(0.4)) Object.assign(guests[order[2]], {who: 'early', level: people.uniform(0.6, 0.85), finished: false});
+    // Somebody was needed in the other room.
+    if (occasion === 'newborn') guests[0].who = 'early';
     const stormed = occasion === 'argument' ? order[0] : -1;
     const adults = order.filter(i => guests[i].who === 'guest');
     if (plan.old) for (const i of adults.slice(0, 2)) guests[i].glasses = true;
@@ -429,9 +432,11 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         // The glass goes above the hand that drinks. Two people talking bring theirs together.
         const reach = isAbsent ? 0.02 : 0.2;
         const goal = occasion === 'moving' ? on(hand * 0.17, 0) : on(guest.leans ? guest.leans * 0.2 : hand * 0.13, guest.leans ? 0.12 : 0.17);
-        const radius = guest.drink === 'wine' ? 0.036 : 0.032;
+        const radius = occasion === 'newborn' ? 0.066 : guest.drink === 'wine' ? 0.036 : 0.032;
         const glassAt = find(goal.x, goal.y, radius + 0.004, Math.max(reach, 0.16));
-        if (glassAt && occasion === 'moving') {
+        if (glassAt && occasion === 'newborn') {
+            add('cup', glassAt.x, glassAt.y, 0.068, {turn: luck.uniform(6.28), c: [plate[0], plate[1], COFFEE]});
+        } else if (glassAt && occasion === 'moving') {
             add('papercup', glassAt.x, glassAt.y, 0.038, {a: [luck.uniform(0.05, 0.5)], c: [hex('#dcd6c8'), hex('#dcd6c8'), WINE]});
         } else if (glassAt && i === stormed) {
             // It didn't fall by itself.
@@ -491,6 +496,22 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
             const [x, y] = [luck.uniform(0.07, 0.3), luck.jitter(0, 0.11)];
             add('crust', x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), [0.062, 0.03], {turn: luck.uniform(6.28), base: 0.004, a: [luck.uniform(0.25, 0.39)], c: [hex('#a8682e')]});
         }
+    } else if (occasion === 'newborn') {
+        // Nobody cooked. Everything within reach is for one hand.
+        const wool = luck.pick([colours('#c9b27a', '#e9e0cc'), colours('#8fa7a0', '#e9e0cc'), colours('#b98274', '#e9e0cc')]);
+        const near = settings[1];
+        const put = (kind: Kind, r: number, size: number | [number, number], options: Partial<Thing>) => {
+            const at = find(near.x * 0.4 + luck.jitter(0, 0.16), near.y * 0.4, r, 0.5);
+            if (at) add(kind, at.x, at.y, size, {turn: luck.uniform(6.28), ...options});
+            return at;
+        };
+        put('feeder', 0.07, [0.03, 0.08], {c: [wool[0]]});
+        put('napkin', 0.08, 0.095, {a: [0, 0], c: colours('#e6e1d4', '#a9bfc4')});
+        put('dummy', 0.035, 0.03, {c: wool});
+        const socks = put('sock', 0.05, 0.04, {c: wool});
+        if (socks) add('sock', socks.x + 0.035, socks.y + luck.jitter(0, 0.015), 0.04, {turn: luck.uniform(6.28), base: 0.004, c: wool});
+        put('slice', 0.055, [0.052, 0.046], {a: [luck.jitter(0, 0.03)], c: [hex('#8a4c1e'), hex('#8a4c1e'), hex('#e8d6b0')]});
+        for (let n = luck.integer(2, 3); n > 0; n--) put('cup', 0.07, 0.068, {c: [plate[0], plate[1], COFFEE]});
     } else if (occasion === 'cards') {
         // Dinner was cleared to one end to make room.
         const at = find(along(luck.pick([-1, 1])).x, round ? 0.2 : 0, 0.137, 0.6);
@@ -547,7 +568,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         }
     }
 
-    const candles = occasion === 'alone' || occasion === 'moving' ? 1 : occasion === 'date' ? 2 : luck.integer(2, 3);
+    const candles = occasion === 'alone' || occasion === 'newborn' || occasion === 'moving' ? 1 : occasion === 'date' ? 2 : luck.integer(2, 3);
     // Long evenings leave stubs. Short ones leave most of a candle.
     const wax = occasion === 'argument' ? [0.14, 0.2] : pair || occasion === 'cards' ? [0.03, 0.08] : [0.05, 0.16];
     for (let i = 0; i < candles; i++) {
@@ -563,7 +584,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     const away = (flame: Flame) => Math.hypot(flame.x - talk.x, flame.y - talk.y);
     flames.sort((a, b) => away(b) - away(a)).forEach((flame, i) => (flame.out = 0.27 + i * 0.075));
 
-    for (let n = occasion === 'argument' ? 1 : Math.min(3, 1 + Math.floor(guests.filter(guest => guest.drink === 'wine').length / 3)); n > 0; n--) {
+    for (let n = occasion === 'newborn' ? 0 : occasion === 'argument' ? 1 : Math.min(3, 1 + Math.floor(guests.filter(guest => guest.drink === 'wine').length / 3)); n > 0; n--) {
         const at = find(along(luck.uniform(-0.8, 0.8)).x, 0, 0.04, 0.5);
         if (at) add('bottle', at.x, at.y, 0.039, {c: [luck.pick(colours('#1d2f1a', '#26361c', '#3a2a14'))]});
     }
@@ -612,7 +633,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     const middle = pair ? {x: (settings[pair[0]].x + settings[pair[1]].x) / 2, y: (settings[pair[0]].y + settings[pair[1]].y) / 2} : along(luck.uniform(-0.5, 0.5));
     type Habit = 'peel' | 'cherries' | 'cards' | 'matches' | 'corks' | 'coffee' | 'key' | 'slice';
     const usual: Habit[] = ['peel', 'cherries', 'cards', 'matches', 'corks', 'coffee', 'key', 'slice'];
-    const HABITS: Partial<Record<Occasion, Habit[]>> = {argument: [], alone: ['coffee', 'matches', 'peel'], moving: ['key', 'matches', 'corks'], cards: ['corks', 'matches', 'peel'], date: ['cherries', 'corks', 'matches', 'coffee']};
+    const HABITS: Partial<Record<Occasion, Habit[]>> = {argument: [], newborn: ['key'], alone: ['coffee', 'matches', 'peel'], moving: ['key', 'matches', 'corks'], cards: ['corks', 'matches', 'peel'], date: ['cherries', 'corks', 'matches', 'coffee']};
     const habits = HABITS[occasion] ?? luck.selection.sample(usual, pair ? 5 : 3);
     for (const habit of habits) {
         const near = habit === 'key' ? settings[luck.integer(0, count - 1)] : middle;
@@ -642,7 +663,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         } else if (habit === 'coffee') {
             for (let n = occasion === 'alone' ? 1 : luck.integer(1, 2); n > 0; n--) {
                 const at = find(near.x, near.y, 0.068, 0.45);
-                if (at) add('cup', at.x, at.y, 0.068, {turn: luck.uniform(6.28), c: [plate[0], plate[1], hex('#2c170c')]});
+                if (at) add('cup', at.x, at.y, 0.068, {turn: luck.uniform(6.28), c: [plate[0], plate[1], COFFEE]});
             }
         } else if (habit === 'key') {
             const at = find(near.x, near.y, 0.045, 0.45);
@@ -670,6 +691,6 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     }
 
     const absent = guests.findIndex(guest => guest.who === 'absent');
-    const morning = absent >= 0 ? settings[absent] : pair ? {x: (settings[pair[0]].x + settings[pair[1]].x) / 2, y: (settings[pair[0]].y + settings[pair[1]].y) / 2} : stormed >= 0 ? settings[stormed] : occasion === 'cards' ? settings[winner] : occasion === 'moving' ? {x: 0, y: 0} : settings[0];
+    const morning = absent >= 0 ? settings[absent] : pair ? {x: (settings[pair[0]].x + settings[pair[1]].x) / 2, y: (settings[pair[0]].y + settings[pair[1]].y) / 2} : stormed >= 0 ? settings[stormed] : occasion === 'cards' ? settings[winner] : occasion === 'moving' || occasion === 'newborn' ? {x: 0, y: 0} : settings[0];
     return {things, flames, round, table, guests, menu, occasion, season: random.fork('season').uniform(), morning};
 }

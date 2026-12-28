@@ -38,6 +38,7 @@ export function makeYears(random: Random): (number: number) => Evening {
         // Then somebody small arrives, or doesn't.
         const child = luck.chance(0.75);
         if (child) {
+            add('newborn', 2, {cat: hasCat});
             add('birthday', luck.integer(4, 6), {child});
             maybe(0.7, 'supper', luck.integer(4, 7), {child});
         }
