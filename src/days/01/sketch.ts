@@ -7,6 +7,10 @@ import {makeYears} from './years';
 /** Seconds from one dinner to the next, and how much of that is spent opening and closing your eyes. */
 const NIGHT = 36;
 const BLINK = 0.022;
+/** Enough pixels for a table, and fewer on phones. Big, dense screens would only spend more on the same picture. */
+const PIXELS = matchMedia('(pointer: coarse)').matches ? 1e6 : 2e6;
+/** The last evening the address can ask for, so a slip of the finger can't ask for a million. */
+const LATEST = 500;
 /** How much closer a tap brings you, and how long it takes to lean in. */
 const CLOSER = {zoom: 2.7, seconds: 1.1};
 
@@ -19,18 +23,22 @@ const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 export default defineSketch({
     config: {
-        // Enough detail for a table, and less for phones. Big, dense screens would only spend more on the same picture.
-        devicePixelRatio: Math.min(devicePixelRatio || 1, 2, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 1e6 : 2e6) / (innerWidth * innerHeight))),
+        devicePixelRatio: Math.min(devicePixelRatio || 1, 2),
     },
     setup({engine, canvas, random}) {
         const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, powerPreference: 'low-power'});
-        if (!gl || !(gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('This piece needs WebGL 2 with float textures.');
-        gl.bindVertexArray(gl.createVertexArray());
+        if (!gl) throw new Error('This piece needs WebGL 2.');
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const side = random.fork('window').pick([-1, 1]);
+        /** Everything that lives on the graphics card. */
+        const build = () => {
+            if (!(gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('This piece needs float textures.');
+            gl.bindVertexArray(gl.createVertexArray());
+            return {scene: makeScene(gl), light: makeLight(gl, side, still)};
+        };
+        let {scene, light} = build();
 
         const years = makeYears(random);
-        const scene = makeScene(gl);
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const light = makeLight(gl, random.fork('window').pick([-1, 1]), still);
         const inputs = engine.inputsHandler;
 
         let wide: Relief | undefined;
@@ -43,7 +51,7 @@ export default defineSketch({
         /** Which evening it is, and how late. Add ?evening=4&night=0.9 to the address to start at another one. */
         const start = new URLSearchParams(location.search);
         const asked = (name: string, otherwise: number) => Math.max(0, Number(start.get(name) ?? otherwise) || 0);
-        let time = Math.floor(asked('evening', 0)) + Math.min(0.97, asked('night', still ? 0.97 : 0));
+        let time = Math.floor(Math.min(LATEST, asked('evening', 0))) + Math.min(0.97, asked('night', still ? 0.97 : 0));
         let evening: Evening;
         let upcoming: Evening | undefined;
         let rest = 0;
@@ -59,8 +67,8 @@ export default defineSketch({
             drawn = '';
         };
         /** Behind closed eyes, the table is laid again. */
-        const visit = (next: number) => {
-            number = next;
+        const visit = (night: number) => {
+            number = night;
             evening = years(number);
             upcoming = undefined;
             next = undefined;
@@ -108,27 +116,32 @@ export default defineSketch({
         };
 
         /** A drag moves the night along, and on into the next one. A tap leans in, and another leans back. */
-        let press: {id: number; x: number; y: number; time: number; across: number; isDrag: boolean} | undefined;
+        let press: {id: number; x: number; y: number; time: number; place: string; isDrag: boolean} | undefined;
+        const place = () => {
+            const {left, width} = canvas.getBoundingClientRect();
+            return `${left} ${width} ${innerWidth}`;
+        };
         let tapped = -Infinity;
-        let isMain = true;
+        /** Noted as it happens, because the engine passes a press on with the next frame. */
+        let down = {isMain: true, place: ''};
         // Drags only go sideways, so on a phone let an upward swipe scroll the page.
         canvas.style.touchAction = 'pan-y';
         const listening = new AbortController();
-        canvas.addEventListener('pointerdown', ({button}) => (isMain = button === 0), {capture: true, signal: listening.signal});
+        canvas.addEventListener('pointerdown', ({button}) => (down = {isMain: button === 0, place: place()}), {capture: true, signal: listening.signal});
         canvas.addEventListener('contextmenu', () => (press = undefined), {signal: listening.signal});
         inputs.bind({
             input: 'pointerdown',
             command: {
                 execute(pointer) {
                     // A second finger means neither of them is a tap or a drag.
-                    press = press || !isMain ? undefined : {id: pointer!.id, x: pointer!.x, y: pointer!.y, time, across: innerWidth, isDrag: false};
+                    press = press || !down.isMain ? undefined : {id: pointer!.id, x: pointer!.x, y: pointer!.y, time, place: down.place, isDrag: false};
                 },
             },
         });
         /** The whole width is the whole night. */
         const drag = ({x, y}: Spot) => {
             // The window changed size under the finger, so where it started no longer means anything.
-            if (press!.across !== innerWidth) return void (press = undefined);
+            if (press!.place !== place()) return void (press = undefined);
             if (!press!.isDrag) {
                 if (Math.hypot(x - press!.x, y - press!.y) <= (8 * canvas.width) / canvas.clientWidth) return;
                 // The night went on while the finger was still, so carry on from now.
@@ -158,13 +171,31 @@ export default defineSketch({
             },
         });
 
+        const redraw = () => {
+            press = undefined;
+            const scale = Math.min(1, Math.sqrt(PIXELS / (canvas.width * canvas.height)));
+            if (scale < 0.99) [canvas.width, canvas.height] = [canvas.width, canvas.height].map(pixels => Math.max(1, Math.round(pixels * scale)));
+            frame(canvas);
+            if (near) look(near.view);
+        };
+        // Phones take the graphics card away from pages in the background. Get everything out again, on the same evening.
+        canvas.addEventListener('webglcontextlost', event => event.preventDefault(), {signal: listening.signal});
+        canvas.addEventListener(
+            'webglcontextrestored',
+            () => {
+                ({scene, light} = build());
+                wide = undefined;
+                redraw();
+            },
+            {signal: listening.signal},
+        );
+
         engine.entityManager.register({
-            resize({width, height}) {
-                press = undefined;
-                frame({width, height});
-                if (near) look(near.view);
+            resize() {
+                if (!gl.isContextLost()) redraw();
             },
             update({deltaTime}) {
+                if (gl.isContextLost() || !wide) return;
                 const step = Math.min(0.1, deltaTime / 1000);
                 const pointer = press && inputs.pointers.find(({id}) => id === press!.id);
                 if (pointer) drag(pointer);
@@ -192,6 +223,7 @@ export default defineSketch({
                 canvas.style.cursor = press?.isDrag ? 'ew-resize' : isLeaning || next ? 'zoom-out' : 'zoom-in';
             },
             execute() {
+                if (gl.isContextLost() || !wide) return;
                 // Thirty frames a second is plenty for candlelight and leaves.
                 const now = `${Math.floor(seconds * 30)} ${time} ${lean}`.replace(/ (\d+\.\d{4})\d*/g, ' $1');
                 if (now === drawn) return;

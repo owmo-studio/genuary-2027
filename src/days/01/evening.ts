@@ -267,6 +267,13 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     });
 
     // Somebody else lives here.
+    /** The corner of the room it likes, unless somebody has left a chair there. */
+    const quiet = (x: number, y: number) => {
+        const chairs = things.filter(({kind}) => kind === 'chair' || kind === 'fallen');
+        const spots = [[x, y], [-x, y], [x, -y], [-x, -y]].map(([x, y]) => ({x: x * (table[0] + 0.19), y: y * (table[1] + 0.14)}));
+        const room = (spot: {x: number; y: number}) => Math.min(...chairs.map(chair => Math.hypot(spot.x - chair.x, spot.y - chair.y) - (chair.kind === 'fallen' ? 0.12 : 0)));
+        return spots.find(spot => room(spot) > 0.42) ?? spots.sort((a, b) => room(b) - room(a))[0];
+    };
     const corner = room.pick([-1, 1]);
     if (occasion === 'moving') {
         for (const [side, x, y] of [[corner, 0.24, 0.2], [-corner, 0.27, -0.3], [-corner, 0.3, 0.33]]) {
@@ -275,7 +282,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     }
     if (plan.cat) {
         // In the warmest seat, or a box if there is one.
-        const at = occasion === 'moving' ? {x: corner * -(table[0] + 0.3), y: corner * 0.05} : (warm ?? {x: corner * (table[0] + 0.17), y: room.pick([-1, 1]) * (table[1] + 0.12)});
+        const at = occasion === 'moving' ? {x: corner * -(table[0] + 0.3), y: corner * 0.05} : (warm ?? quiet(corner, room.pick([-1, 1])));
         if (occasion === 'moving') add('carton', at.x, at.y, [0.24, 0.23], {turn: luck.jitter(0, 0.3), base: -0.74, a: [0.2, 1], c: CARDBOARD});
         add('cat', at.x, at.y, 0.15, {base: warm ? -0.28 : occasion === 'moving' ? -0.71 : -0.74, turn: room.uniform(6.28), c: home.fur});
     }
@@ -291,7 +298,8 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     const find = (x: number, y: number, r: number, reach = 0.5, long = {half: 0, turn: 0}) => {
         // Long things, such as a bread board, claim a row of circles.
         const [lx, ly] = [Math.cos(long.turn) * long.half, Math.sin(long.turn) * long.half];
-        const row = long.half ? [-1, 0, 1] : [0];
+        const gaps = Math.max(2, Math.ceil((long.half * 2) / r));
+        const row = long.half ? Array.from({length: gaps + 1}, (_, i) => (i / gaps) * 2 - 1) : [0];
         for (let i = 0; i < 160; i++) {
             const [t, d] = [luck.uniform(Math.PI * 2), (i / 160) ** 0.8 * reach];
             const at = {x: x + Math.cos(t) * d, y: y + Math.sin(t) * d};
@@ -303,10 +311,31 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         return undefined;
     };
 
-    const crumbs = (x: number, y: number, spread: number, n: number, colour: Colour, heightAt: (x: number, y: number) => number = () => 0) => {
+    /** How high the table is here, with whatever is already standing on it. Nothing if a crumb wouldn't stay there. */
+    const surface = (x: number, y: number) => {
+        let height: number | undefined = 0;
+        for (const thing of things) {
+            const [dx, dy] = [x - thing.x, y - thing.y];
+            const [c, s] = [Math.cos(thing.turn), Math.sin(thing.turn)];
+            const [u, v] = [(dx * c + dy * s) / (thing.size[0] - 0.003), (dy * c - dx * s) / (thing.size[1] - 0.003)];
+            const from = Math.hypot(u, v);
+            const rim = (start: number) => Math.min(1, Math.max(0, (from - start) / (0.96 - start))) ** 2;
+            if (thing.kind === 'plate' && from < 1) height = thing.base + 0.005 + 0.017 * rim(0.6);
+            else if (thing.kind === 'dish' && from < 1) height = thing.base + 0.007 + 0.03 * rim(0.68);
+            else if (thing.kind === 'board' && Math.abs(u) < 1 && Math.abs(v) < 1) height = 0.018;
+            else if (thing.kind === 'paper' && Math.abs(u) < 1 && Math.abs(v) < 1) height = 0.002;
+            else if (thing.kind === 'loaf' && u < thing.a[0] / thing.size[0] && Math.abs(u) < 1 && Math.abs(v) < 1) height = undefined;
+            else if (thing.kind === 'cake' && from < 1 && (((Math.atan2(dy, dx) - thing.turn) / (Math.PI * 2)) % 1 + 1) % 1 > thing.a[0]) height = undefined;
+            else if (['napkin', 'glass', 'cup', 'candle', 'bottle', 'bowl', 'cork', 'shards'].includes(thing.kind) && from < 1) height = undefined;
+        }
+        return height;
+    };
+    const crumbs = (x: number, y: number, spread: number, n: number, colour: Colour) => {
         for (let i = 0; i < n; i++) {
             const at = {x: luck.distribution.normal(x, spread), y: luck.distribution.normal(y, spread)};
-            if (inside(at.x, at.y, 0.02)) add('crumb', at.x, at.y, luck.distribution.power(0.0009, 0.0034, 2.2), {base: heightAt(at.x, at.y), c: [colour], turn: luck.uniform(6)});
+            const size = luck.distribution.power(0.0009, 0.0034, 2.2);
+            const base = surface(at.x, at.y);
+            if (inside(at.x, at.y, 0.02) && base !== undefined) add('crumb', at.x, at.y, size, {base, c: [colour], turn: luck.uniform(6)});
         }
     };
     const CRUST = hex('#b87a3c');
@@ -337,6 +366,12 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         return plateAt;
     });
 
+    // A pizza box takes up most of the table, so everything else goes around it.
+    const boxTurn = luck.uniform(-0.5, 0.5) + luck.pick([0, Math.PI]);
+    if (occasion === 'moving') {
+        for (let u = -3; u <= 3; u++) for (const v of [-1, 0, 1]) claim(u * 0.105 * Math.cos(boxTurn) - v * 0.125 * Math.sin(boxTurn), u * 0.105 * Math.sin(boxTurn) + v * 0.125 * Math.cos(boxTurn), 0.068);
+    }
+
     const stains: Thing[] = [];
     const napkinColour = (i: number) => (i % 2 && pattern === 0 ? [napkin[1], napkin[0], sauce] : [napkin[0], napkin[1], sauce]);
 
@@ -357,7 +392,8 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
             const purse = find(...(Object.values(on(-hand * 0.15, 0.02)) as [number, number]), 0.035, 0.2);
             for (let n = purse ? (i === winner ? luck.integer(16, 24) : luck.integer(0, 4)) : 0; n > 0; n--) {
                 const spread = i === winner ? 0.02 : 0.012;
-                add('coin', luck.distribution.normal(purse!.x, spread), luck.distribution.normal(purse!.y, spread), luck.pick([0.0095, 0.011, 0.0125]), {base: 0.001 + (i === winner ? luck.uniform(0.008) : 0), turn: luck.uniform(6.28), c: [luck.pick(colours('#a8794a', '#9c9a94', '#b59a55'))]});
+                const [t, d] = [luck.uniform(6.28), Math.min(2, Math.abs(luck.distribution.normal(0, 1.2))) * spread];
+                add('coin', purse!.x + Math.cos(t) * d, purse!.y + Math.sin(t) * d, luck.pick([0.0095, 0.011, 0.0125]), {base: 0.001 + (i === winner ? luck.uniform(0.008) : 0), turn: luck.uniform(6.28), c: [luck.pick(colours('#a8794a', '#9c9a94', '#b59a55'))]});
             }
         }
         if (isMeal) layPlace();
@@ -398,10 +434,11 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
                     }
                     for (let n = 3; n > 0; n--) {
                         const at = on(luck.jitter(0, 0.2), luck.uniform(-0.15, -0.11));
-                        add('pea', at.x, at.y, 0.0046, {c: colours('#5f8a2c')});
+                        const base = surface(at.x, at.y);
+                        if (inside(at.x, at.y, 0.01) && base !== undefined) add('pea', at.x, at.y, 0.0046, {base, c: colours('#5f8a2c')});
                     }
                 } else if (left === 2) {
-                    crumbs(x, y, 0.03, 6, sauce, () => 0.006);
+                    crumbs(x, y, 0.03, 6, sauce);
                 }
             }
 
@@ -433,17 +470,17 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         const reach = isAbsent ? 0.02 : 0.2;
         const goal = occasion === 'moving' ? on(hand * 0.17, 0) : on(guest.leans ? guest.leans * 0.2 : hand * 0.13, guest.leans ? 0.12 : 0.17);
         const radius = occasion === 'newborn' ? 0.066 : guest.drink === 'wine' ? 0.036 : 0.032;
-        const glassAt = find(goal.x, goal.y, radius + 0.004, Math.max(reach, 0.16));
+        const glassAt = find(goal.x, goal.y, i === stormed ? 0.09 : radius + 0.004, Math.max(reach, i === stormed ? 0.4 : occasion === 'moving' ? 0.3 : 0.16));
         if (glassAt && occasion === 'newborn') {
             add('cup', glassAt.x, glassAt.y, 0.068, {turn: luck.uniform(6.28), c: [plate[0], plate[1], COFFEE]});
         } else if (glassAt && occasion === 'moving') {
             add('papercup', glassAt.x, glassAt.y, 0.038, {a: [luck.uniform(0.05, 0.5)], c: [hex('#dcd6c8'), hex('#dcd6c8'), WINE]});
         } else if (glassAt && i === stormed) {
             // It didn't fall by itself.
-            const [bx, by] = [glassAt.x * 0.9, glassAt.y * 0.8];
+            const {x: bx, y: by} = glassAt;
             stains.push(add('spill', bx, by, [0.17, 0.13], {turn: luck.uniform(6.28), base: 0, a: [0.75, 0], c: [WINE, WINE, hex('#6d1a2a')]}));
             add('shards', bx, by, 0.115, {turn: luck.uniform(6.28)});
-            claim(bx, by, 0.07);
+            claim(bx, by, 0.095);
         } else if (glassAt) {
             const drink = guest.drink === 'wine' ? WINE : guest.drink === 'juice' ? JUICE : hex('#a9b9b6');
             if (guest.drink === 'wine' && !isAbsent) {
@@ -462,39 +499,41 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         // Napkins.
         if (!isAbsent && isMeal) {
             const goal = guest.who === 'early' ? on(0, 0.01) : on(-hand * 0.19, luck.uniform(-0.06, 0.08));
-            const at = guest.who === 'early' ? goal : find(goal.x, goal.y, 0.05, 0.16);
-            if (at) add('napkin', at.x, at.y, luck.uniform(0.062, 0.08), {turn: luck.uniform(6), base: guest.who === 'early' ? 0.016 : 0.001, a: [0, guest.messy > 0.45 ? 0.8 : 0], c: napkinColour(i)});
+            const size = luck.uniform(0.062, 0.08);
+            const at = guest.who === 'early' ? goal : find(goal.x, goal.y, size * 0.88, 0.24);
+            if (at) add('napkin', at.x, at.y, size, {turn: luck.uniform(6), base: guest.who === 'early' ? 0.016 : 0.001, a: [0, guest.messy > 0.45 ? 0.8 : 0], c: napkinColour(i)});
             crumbs(...(Object.values(on(0, -0.1)) as [number, number]), 0.06, Math.round(guest.messy * 26), CRUST);
         }
 
         if (isChild) {
             // Everyone the child was told was coming is in the drawing, whether they came or not.
             const goal = on(-hand * 0.24, 0.1);
-            const at = find(goal.x, goal.y, 0.085, 0.42);
+            const turn = seat.turn + luck.jitter(0, 0.35);
+            const at = find(goal.x, goal.y, 0.082, 0.5, {half: 0.034, turn}) ?? find(goal.x, goal.y, 0.075, 0.9, {half: 0.03, turn});
             if (at) {
-                add('paper', at.x, at.y, [0.105, 0.075], {turn: seat.turn + luck.jitter(0, 0.35), a: [count, i, luck.pick([-1, 1])], c: []});
+                add('paper', at.x, at.y, [0.105, 0.075], {turn, a: [count, i, luck.pick([-1, 1])], c: []});
                 for (const colour of luck.selection.sample(colours('#c23b2a', '#2f63a0', '#e0a21e', '#3f7f3a', '#7a4a93', '#e07a2a'), luck.integer(3, 5))) {
-                    const spot = find(at.x, at.y, 0.012, 0.24);
-                    if (spot) add('crayon', spot.x, spot.y, [luck.uniform(0.018, 0.036), 0.006], {turn: luck.uniform(6.28), c: [colour]});
+                    const [length, turn] = [luck.uniform(0.018, 0.036), luck.uniform(6.28)];
+                    const spot = find(at.x, at.y, 0.0085, 0.26, {half: length - 0.006, turn});
+                    if (spot) add('crayon', spot.x, spot.y, [length, 0.006], {turn, c: [colour]});
                 }
             }
         }
         if (guest.glasses) {
             const goal = on(-hand * 0.16, 0.16);
-            const at = find(goal.x, goal.y, 0.05, 0.3);
-            if (at) add('spectacles', at.x, at.y, [0.066, 0.034], {turn: seat.turn + luck.jitter(Math.PI, 0.7), c: [luck.pick(colours('#1b1512', '#5a2f18', '#8b7a55'))]});
+            const turn = seat.turn + luck.jitter(Math.PI, 0.7);
+            const at = find(goal.x, goal.y, 0.036, 0.36, {half: 0.033, turn});
+            if (at) add('spectacles', at.x, at.y, [0.066, 0.034], {turn, c: [luck.pick(colours('#1b1512', '#5a2f18', '#8b7a55'))]});
         }
     });
 
     // The middle of the table.
     const along = (t: number) => ({x: round ? 0 : t * (table[0] - 0.25), y: 0});
     if (occasion === 'moving') {
-        const turn = luck.uniform(-0.5, 0.5) + luck.pick([0, Math.PI]);
-        for (const i of [-1, 0, 1]) claim(i * 0.18 * Math.cos(turn), i * 0.18 * Math.sin(turn), 0.19);
-        add('pizza', 0, 0, [0.37, 0.185], {turn, a: [luck.pick([0.125, 0.25, 0.375])], c: [hex('#c0a27a')]});
+        add('pizza', 0, 0, [0.37, 0.185], {turn: boxTurn, a: [luck.pick([0.125, 0.25, 0.375])], c: [hex('#c0a27a')]});
         for (let n = luck.integer(3, 5); n > 0; n--) {
             const [x, y] = [luck.uniform(0.07, 0.3), luck.jitter(0, 0.11)];
-            add('crust', x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), [0.062, 0.03], {turn: luck.uniform(6.28), base: 0.004, a: [luck.uniform(0.25, 0.39)], c: [hex('#a8682e')]});
+            add('crust', x * Math.cos(boxTurn) - y * Math.sin(boxTurn), x * Math.sin(boxTurn) + y * Math.cos(boxTurn), [0.062, 0.03], {turn: luck.uniform(6.28), base: 0.004, a: [luck.uniform(0.25, 0.39)], c: [hex('#a8682e')]});
         }
     } else if (occasion === 'newborn') {
         // Nobody cooked. Everything within reach is for one hand.
@@ -505,8 +544,8 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
             if (at) add(kind, at.x, at.y, size, {turn: luck.uniform(6.28), ...options});
             return at;
         };
-        put('feeder', 0.07, [0.03, 0.08], {c: [wool[0]]});
-        put('napkin', 0.08, 0.095, {a: [0, 0], c: colours('#e6e1d4', '#a9bfc4')});
+        put('feeder', 0.078, [0.03, 0.08], {c: [wool[0]]});
+        put('napkin', 0.086, 0.095, {a: [0, 0], c: colours('#e6e1d4', '#a9bfc4')});
         put('dummy', 0.035, 0.03, {c: wool});
         const socks = put('sock', 0.05, 0.04, {c: wool});
         if (socks) add('sock', socks.x + 0.035, socks.y + luck.jitter(0, 0.015), 0.04, {turn: luck.uniform(6.28), base: 0.004, c: wool});
@@ -530,7 +569,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     } else if (occasion === 'alone') {
         const near = settings[0];
         const turn = seats[0].turn + luck.jitter(0, 0.3);
-        const at = find(near.x - 0.27, near.y * 0.6, 0.095, 0.4, {half: 0.035, turn});
+        const at = find(near.x - 0.27, near.y * 0.6, 0.098, 0.45, {half: 0.045, turn});
         if (at) add('book', at.x, at.y, [0.115, 0.08], {turn, c: [luck.pick(colours('#6d2f28', '#2f4a4f', '#4a3a5a'))]});
     } else if (occasion === 'date') {
         // One pudding, two spoons.
@@ -546,7 +585,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
             }
         }
     } else if (occasion === 'birthday') {
-        const at = find(along(0).x, 0, 0.13, 0.35);
+        const at = find(along(0).x, 0, 0.143, 0.4) ?? find(along(0).x, 0, 0.13, 0.5);
         if (at) {
             const icing = luck.pick([colours('#efe3d3', '#d98a8a', '#b9793f'), colours('#5a3220', '#e9d9bd', '#7d4a2b'), colours('#e8d7a9', '#efe8da', '#c98d47')]);
             const turn = luck.uniform(6.28);
@@ -557,7 +596,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
                 const t = turn + (gone + ((1 - gone) * (n + 0.5)) / 5) * Math.PI * 2;
                 add('crumb', at.x + Math.cos(t) * 0.066, at.y + Math.sin(t) * 0.066, 0.004, {base: 0.095, c: [luck.pick(colours('#d9574a', '#4f86a8', '#e4b03c'))]});
             }
-            crumbs(at.x, at.y, 0.08, 24, icing[2], (x, y) => (Math.hypot(x - at.x, y - at.y) < 0.13 ? 0.008 : 0));
+            crumbs(at.x, at.y, 0.08, 24, icing[2]);
         }
     } else {
         const turn = round ? luck.uniform(3) : luck.jitter(0, 0.25);
@@ -618,16 +657,12 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     let turn = 0;
     for (let i = 0; i < 8 && !breadAt && isGroup && isMeal; i++) {
         turn = luck.uniform(-0.6, 0.6) * (1 + i * 0.4) + (luck.chance() ? Math.PI : 0);
-        breadAt = find(breadGoal, 0, 0.074, 0.75, {half: 0.095, turn});
+        breadAt = find(breadGoal, 0, 0.08, 0.75, {half: 0.092, turn});
     }
     if (breadAt) {
         add('board', breadAt.x, breadAt.y, [0.17, 0.075], {turn, c: colours('#7d5229', '#c79a62')});
         add('loaf', breadAt.x - Math.cos(turn) * 0.05, breadAt.y - Math.sin(turn) * 0.05, [0.1, 0.05], {turn, base: 0.018, a: [occasion === 'argument' ? 0.075 : luck.uniform(-0.01, 0.05)], c: colours('#8a4c1e', '#c98a48', '#efdfbd')});
-        crumbs(breadAt.x + Math.cos(turn) * 0.05, breadAt.y + Math.sin(turn) * 0.05, 0.05, 46, CRUST, (x, y) => {
-            const [dx, dy] = [x - breadAt!.x, y - breadAt!.y];
-            const isOnBoard = Math.abs(dx * Math.cos(turn) + dy * Math.sin(turn)) < 0.13 && Math.abs(dy * Math.cos(turn) - dx * Math.sin(turn)) < 0.07;
-            return isOnBoard ? 0.018 : 0;
-        });
+        crumbs(breadAt.x + Math.cos(turn) * 0.05, breadAt.y + Math.sin(turn) * 0.05, 0.05, 46, CRUST);
     }
 
     // The small things people do with their hands while they talk.
@@ -639,7 +674,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     for (const habit of habits) {
         const near = habit === 'key' ? settings[luck.integer(0, count - 1)] : middle;
         if (habit === 'peel') {
-            const at = find(near.x, near.y, 0.055, 0.45);
+            const at = find(near.x, near.y, 0.062, 0.45);
             if (at) add('peel', at.x, at.y, 0.066, {turn: luck.uniform(6), a: [luck.uniform(11, 15)], c: colours('#dd7a1c')});
         } else if (habit === 'cherries') {
             const at = find(near.x, near.y, 0.05, 0.45);
@@ -652,13 +687,14 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
             if (at) {
                 add('matches', at.x, at.y, [0.028, 0.02], {turn: luck.uniform(6.28), c: colours('#b8402c', '#e6d6b0')});
                 for (let n = luck.integer(1, 4); n > 0; n--) {
-                    const spot = find(at.x, at.y, 0.012, 0.15);
-                    if (spot) add('match', spot.x, spot.y, [0.024, 0.003], {turn: luck.uniform(6.28)});
+                    const turn = luck.uniform(6.28);
+                    const spot = find(at.x, at.y, 0.006, 0.15, {half: 0.021, turn});
+                    if (spot) add('match', spot.x, spot.y, [0.024, 0.003], {turn});
                 }
             }
         } else if (habit === 'corks') {
             for (let n = luck.integer(1, 2); n > 0; n--) {
-                const at = find(near.x, near.y, 0.022, 0.5);
+                const at = find(near.x, near.y, 0.027, 0.5);
                 if (at) add('cork', at.x, at.y, [0.024, 0.013], {turn: luck.uniform(6.28), c: [hex('#c39a68'), hex('#c39a68'), WINE]});
             }
         } else if (habit === 'coffee') {
@@ -667,10 +703,10 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
                 if (at) add('cup', at.x, at.y, 0.068, {turn: luck.uniform(6.28), c: [plate[0], plate[1], COFFEE]});
             }
         } else if (habit === 'key') {
-            const at = find(near.x, near.y, 0.045, 0.45);
+            const at = find(near.x, near.y, 0.053, 0.45);
             if (at) add('key', at.x, at.y, [0.052, 0.045], {turn: luck.uniform(6.28), c: [BRASS]});
         } else {
-            const at = find(near.x, near.y, 0.045, 0.45);
+            const at = find(near.x, near.y, 0.052, 0.45);
             if (at) add('slice', at.x, at.y, [0.052, 0.046], {turn: luck.uniform(6.28), a: [luck.jitter(0, 0.03)], c: [hex('#8a4c1e'), hex('#8a4c1e'), hex('#e8d6b0')]});
         }
     }

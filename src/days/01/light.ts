@@ -200,6 +200,7 @@ export function makeLight(gl: WebGL2RenderingContext, side: number, still: boole
     const buffer = gl.createFramebuffer();
     let seen: WebGLTexture | undefined;
     let last = '';
+    let drawnFrom: (Relief | undefined)[] = [];
     let turn = 0;
 
     /** What both passes need to know: the relief maps, where the camera is and which flames are lit. */
@@ -222,6 +223,9 @@ export function makeLight(gl: WebGL2RenderingContext, side: number, still: boole
     /** One flame's shadows a frame, or all of them when the picture itself has moved. */
     function look(camera: View, wide: Relief, near: Relief | undefined, burning: number[]) {
         const now = [camera.width, camera.height, camera.x, camera.y, camera.metres, burning.length].join();
+        // The same view of a different table still needs all of its shadows again.
+        const isSame = now === last && drawnFrom[0] === wide && drawnFrom[1] === near;
+        drawnFrom = [wide, near];
         const count = burning.length / 4;
         gl.activeTexture(gl.TEXTURE6);
         if (!seen || !last.startsWith(`${camera.width},${camera.height},`)) {
@@ -238,7 +242,7 @@ export function makeLight(gl: WebGL2RenderingContext, side: number, still: boole
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, seen, 0);
             turn = (turn + 1) % count;
             for (let i = 0; i < count; i++) {
-                if (now === last && i !== turn) continue;
+                if (isSame && i !== turn) continue;
                 gl.colorMask(i === 0, i === 1, i === 2, false);
                 gl.uniform1i(reach.at('which'), i);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
