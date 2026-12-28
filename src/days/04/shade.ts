@@ -1,6 +1,6 @@
 import type {Grains} from './grains';
-import {constants, grainTextures, middleOf, type Look} from './look';
-import {PLATE_GLSL, SHOW_GLSL} from './plate';
+import {constants, grainTextures, middleOf, showGLSL, type Look} from './look';
+import {PLATE_GLSL} from './plate';
 
 const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
@@ -22,7 +22,7 @@ precision highp float; precision highp int;
 uniform highp sampler2D edges, grainIds, photo;
 uniform vec2 size;
 out vec4 colour;
-${constants(look)}${PLATE_GLSL}${SHOW_GLSL}
+${constants(look)}${PLATE_GLSL}${showGLSL(look)}
 void main() {
     vec3 sum = vec3(0.0);
     float turn = float(plateHash(uvec3(gl_FragCoord.xy, 3u)).x) / 4294967295.0;

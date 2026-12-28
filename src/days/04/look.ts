@@ -1,5 +1,6 @@
 import {exposureGLSL, type Exposure} from './exposure';
 import {GRAINS_PER_INCH, TILE, type Grains} from './grains';
+import {SHOW_GLSL} from './plate';
 
 /**
  * The grains' colours when the plate is looked at, which is long after it was exposed through fresh dyes. Violet fades
@@ -42,9 +43,11 @@ const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', '
 const vec3 SHOWN[3] = vec3[3](${DYES[look.dyes ?? 'fresh'].map(c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`).join(', ')});
 const float LIGHT = ${look.light.toFixed(4)};
 const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
-// The untouched reference shows its highlights exactly as they come. Microscope views always soften them.
-const bool STRAIGHT = ${!look.microscope && look.exposure.densest === 0 && look.exposure.fog.every(v => v === 0)};
 ${exposureGLSL(look.exposure)}`;
+
+/** How linear light becomes screen colours. The untouched reference shows its highlights exactly as they come, except through a microscope. */
+export const showGLSL = (look: Look) => `const bool STRAIGHT = ${!look.microscope && look.exposure.densest === 0 && look.exposure.fog.every(v => v === 0)};
+${SHOW_GLSL}`;
 
 /** The grain tile as textures, in the form that Path Marcher takes. */
 export function grainTextures({size, edge, out, ids}: Grains) {

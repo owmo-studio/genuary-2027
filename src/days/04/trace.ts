@@ -1,7 +1,7 @@
 import {createRenderer, type Renderer} from '@owmo/path-marcher';
 import type {Grains} from './grains';
-import {constants, grainTextures, middleOf, type Look} from './look';
-import {PLATE_GLSL, SHOW_GLSL} from './plate';
+import {constants, grainTextures, middleOf, showGLSL, type Look} from './look';
+import {PLATE_GLSL} from './plate';
 
 export interface TraceOptions {
     samples: number;
@@ -22,7 +22,7 @@ export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: Im
     return createRenderer(gl, {
         samples,
         tileSize,
-        glslLibrary: SHOW_GLSL,
+        glslLibrary: showGLSL(look),
         presentation: {displayTransform: 'vec3 displayTransform(vec4 hdr) { return showLinear(hdr.rgb); }'},
         bounceLimits: {maxSurfaceHits: 16},
         onProgress: ({sweep, totalSweeps, tileIndex, tileCount}) => onProgress?.((sweep + tileIndex / tileCount) / totalSweeps),
