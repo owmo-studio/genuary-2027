@@ -41,7 +41,7 @@ export const EXPOSURES = {
     /** The main look, tuned towards real Autochromes: glowing reds, olive greens, warm shadows and creamy highlights. */
     garden: {
         contrast: 1.45, purity: 2.3, glow: 1.4, mute: 1.1, olive: 0.45, crimson: 0.16, fire: 1.3, lift: 1.6,
-        shadow: [0.002, 0.003, 0.007], fog: [0.01, 0.008, 0.002], cast: [1.04, 1.02, 0.79], clearest: 1, soft: 0.0012, halo: 0.12,
+        shadow: [0.002, 0.003, 0.007], fog: [0.01, 0.008, 0.002], cast: [1.04, 1.02, 0.79], clearest: 1, soft: 0.0003, halo: 0.08,
     },
     /** Deep brown shadows, glowing oranges and olive greens. */
     ember: {...PLAIN, fire: 1.4, lift: 0.7, halo: 0.14, crimson: 0.02, contrast: 1.6, purity: 2.3, glow: 1.5, mute: 0.55, olive: 0.5, shadow: [0.004, 0.012, 0.019], cast: [1.14, 0.96, 0.8], clearest: 0.93, soft: 0.0016},

@@ -16,8 +16,8 @@ const float THICK = 0.17, RIM = 0.11;
 const float UNEVEN = 2.2, DRIFT = 1.3;
 const float KEPT_RIM = 0.42, KEPT_MIDDLE = 0.70, KEPT_WIDTH = 0.08;
 
-// How far out from its middle a grain starts to fade, how uneven that outline is, and how dark its patches and dust are.
-const float FADE = 0.48, RAGGED = 0.45, PATCHY = 0.7, DUSTY = 0.35;
+// How far out from its middle a grain starts to fade, how uneven that outline is, and how strong its fine grit is.
+const float FADE = 0.48, RAGGED = 0.45, PATCHY = 0.3;
 
 struct Grain {
     float edge;   // distance to its outline, negative inside
@@ -91,14 +91,24 @@ float thicknessAt(Grain g) {
     return in_ <= 0.0 ? 0.0 : 2.0 * (g.thick - RIM + sqrt(max(RIM * RIM - rim * rim, 0.0)));
 }
 
+// Dark dips, at most one in each square, with a steep edge. Not every square has one, and no two are equally deep.
+float pitAt(vec2 p, float share) {
+    uvec3 h = plateHash(uvec3(ivec3(ivec2(floor(p)), 23) + 100000));
+    vec3 random = vec3(h) / 4294967295.0;
+    if (random.z > share) return 0.0;
+    float size = 0.2 + 0.25 * float(h.x & 1023u) / 1023.0;
+    return (0.45 + 0.5 * random.z / share) * smoothstep(size, 0.45 * size, length(fract(p) - mix(vec2(0.3), vec2(0.7), random.xy)));
+}
+
 // Starch is organic, so no grain ends in a clean line. Its light fades out towards the carbon along a ragged outline,
 // and carbon dust and clumps inside leave darker patches and specks all over it.
 float wornAt(vec2 p, Grain g) {
     float ragged = 0.6 * gritAt(p * 5.0 + 3.0) + 0.4 * gritAt(mat2(0.8, 0.6, -0.6, 0.8) * p * 13.0) - 0.5;
     float fade = smoothstep(1.0, FADE, g.out_ + RAGGED * ragged);
-    float clumps = 0.55 * gritAt(mat2(0.6, 0.8, -0.8, 0.6) * p * 4.5 - 9.0) + 0.45 * gritAt(p * 12.0 + 5.0);
-    float dust = smoothstep(0.6, 0.85, gritAt(mat2(0.28, 0.96, -0.96, 0.28) * p * 22.0 + 17.0));
-    return fade * (1.0 - PATCHY * smoothstep(0.3, 0.72, 1.0 - clumps)) * (1.0 - DUSTY * dust);
+    // Most of a grain stays clear. Pits of several sizes are scattered over it, with clear starch between them.
+    vec2 q = p + 0.035 * (vec2(gritAt(p * 14.0), gritAt(p * 14.0 + 60.0)) - 0.5);
+    float pits = (1.0 - pitAt(q * 8.0, 0.32)) * (1.0 - pitAt(mat2(0.8, 0.6, -0.6, 0.8) * q * 15.0 + 9.0, 0.3)) * (1.0 - pitAt(mat2(0.28, 0.96, -0.96, 0.28) * q * 27.0 + 17.0, 0.26));
+    return fade * pits * (1.0 - PATCHY * gritAt(p * 34.0 + 5.0));
 }
 
 // The plain shader's stand-in for the path tracer. Starch scatters some light into the carbon around it, most of all
@@ -135,9 +145,10 @@ float silverAt(vec2 p, Grain g) {
     vec3 sensitivity = pow(DYES[int(g.kind)] / screenColour(), vec3(PURITY));
     int kind = int(g.kind);
     // A soft lens spreads each point of the photo over many grains, so each grain records a point somewhere close by.
-    float reach = g.spot.z < HALO ? 7.0 : 1.0;
-    uv += SOFTNESS * reach * sqrt(-2.0 * log(g.spot.x + 1e-6)) * vec2(cos(6.2832 * g.spot.y), sin(6.2832 * g.spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
-    vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
+    // A little of the light lands much further away, as a glow.
+    vec2 near = sqrt(-2.0 * log(g.spot.x + 1e-6)) * vec2(cos(6.2832 * g.spot.y), sin(6.2832 * g.spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
+    vec2 far = vec2(cos(6.2832 * g.spot.z), sin(6.2832 * g.spot.z)) * 0.012 * sqrt(g.spot.x) * vec2(PLATE.y / PLATE.x, 1.0);
+    vec3 light = toneScene(mix(textureLod(photo, uv + SOFTNESS * near, 0.0).rgb, textureLod(photo, uv + far, 0.0).rgb, HALO));
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
     float clear = (FOG[kind] + 0.97 * CLEAREST * pow(liftTone(exposed), CONTRAST)) * g.clears;
