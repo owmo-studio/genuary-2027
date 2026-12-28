@@ -9,6 +9,8 @@ export interface Exposure {
     densest: number;
     /** The light that leaves the emulsion half developed, as a share of white. Lower means a longer exposure. */
     half: number;
+    /** How steeply the emulsion goes from black to clear around that point. */
+    steep: number;
     /** Extra contrast on top of that. 1 adds none. */
     contrast: number;
     /** How strictly the plate keeps the three colours apart. 1 is what the dyes alone would do. */
@@ -35,7 +37,7 @@ export interface Exposure {
 }
 
 const PLAIN: Exposure = {
-    squeezed: 0, densest: 0, half: 0.06, contrast: 1, purity: 1, glow: 1, mute: 1, olive: 0, crimson: 0, fire: 0, lift: 0,
+    squeezed: 0, densest: 0, half: 0.06, steep: 1.25, contrast: 1, purity: 1, glow: 1, mute: 1, olive: 0, crimson: 0, fire: 0, lift: 0,
     shadow: [0, 0, 0], fog: [0, 0, 0], cast: [1, 1, 1], clearest: 1,
 };
 const FOGGED = {...PLAIN, fog: [0.01, 0.01, 0.01], clearest: 0.97} satisfies Exposure;
@@ -48,9 +50,12 @@ export const EXPOSURES = {
      * emulsion turns it into silver. How the camera squeezed it and how the emulsion responded are estimates.
      */
     plate: {...PLAIN, squeezed: 1.6, densest: 2},
-    /** The same plate for faded dyes. Its colours are kept further apart, to make up for what fading takes away. */
-    plateWorn: {...PLAIN, squeezed: 1.6, densest: 2, purity: 1.5},
-    plateOld: {...PLAIN, squeezed: 1.6, densest: 2, purity: 1.9},
+    /**
+     * The same plate for faded dyes, in two steps towards the photo. A softer curve keeps the detail in black and white
+     * parts. Colours are kept further apart, to make up for what fading and the softer curve take away.
+     */
+    worn: {...PLAIN, squeezed: 1.2, densest: 2.4, half: 0.057, steep: 1, purity: 2.2, glow: 1.2, mute: 0.95, fire: 0.25, crimson: 0.03},
+    wornCloser: {...PLAIN, squeezed: 0.8, densest: 2.8, half: 0.055, steep: 0.85, purity: 2.6, glow: 1.35, mute: 0.95, fire: 0.35, crimson: 0.04},
     /** The main look, tuned towards real Autochromes: glowing reds, olive greens, warm shadows and creamy highlights. */
     garden: {
         ...FOGGED,
@@ -81,7 +86,7 @@ vec3 sceneLight(vec3 c) {
 // S-shaped curve: black silver in the shadows, then a steep climb, then clear film that can't get any clearer.
 float develop(float x) {
     x = pow(x, CONTRAST);
-    ${e.densest > 0 ? `return pow(10.0, -${e.densest.toFixed(4)} / (1.0 + pow(max(x, 1e-5) / ${e.half.toFixed(4)}, 1.25)) + ${(e.densest / (1 + (1 / e.half) ** 1.25)).toFixed(6)});` : 'return x;'}
+    ${e.densest > 0 ? `return pow(10.0, -${e.densest.toFixed(4)} / (1.0 + pow(max(x, 1e-5) / ${e.half.toFixed(4)}, ${e.steep.toFixed(4)})) + ${(e.densest / (1 + (1 / e.half) ** e.steep)).toFixed(6)});` : 'return x;'}
 }
 
 // The photo's colours as they reach the plate.
