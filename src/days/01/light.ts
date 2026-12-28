@@ -184,13 +184,15 @@ function lightAt(night: number, side: number, season: number) {
     sky = mix3(sky, [0.12, 0.17, 0.26], smooth(0.58, 0.76, night));
     sky = mix3(sky, [0.15, 0.195, 0.29], smooth(0.76, 1, night));
     const isMoon = night < MOONSET;
-    const along = isMoon ? smooth(0.24, MOONSET, night) : smooth(0.7, 1, night);
     const strength = isMoon ? smooth(0.24, 0.36, night) * (1 - smooth(0.58, 0.67, night)) : smooth(0.71, 0.86, night);
     const colour = isMoon ? [0.27, 0.39, 0.62] : mix3([2.9, 1.05, 0.3], mix3([2.75, 2.2, 1.6], [2.95, 2.1, 1.2], season), smooth(0.74, 1, night));
-    const height = isMoon ? lerp(0.45, 0.7, along) : lerp(0.13, lerp(0.29, 0.46, season), along);
-    const angle = isMoon ? lerp(2.2, 2.75, along) : lerp(2.95, lerp(2.2, 2.65, season), along);
+    // The sun takes over from the moon while both are dark, a little at a time, because the sky's own light leans the same way.
+    const handover = smooth(0.67, 0.71, night);
+    const [moon, sun] = [smooth(0.24, MOONSET, night), smooth(0.7, 1, night)];
+    const height = lerp(lerp(0.45, 0.7, moon), lerp(0.13, lerp(0.29, 0.46, season), sun), handover);
+    const angle = lerp(lerp(2.2, 2.75, moon), lerp(2.95, lerp(2.2, 2.65, season), sun), handover);
     const direction = [Math.cos(angle) * side * Math.cos(height), Math.sin(angle) * Math.cos(height), Math.sin(height)];
-    return {sky, beam: colour.map(value => value * strength), direction, leaves: (isMoon ? 0.55 : 0.9) * smooth(0.1, 0.5, season), drift: along};
+    return {sky, beam: colour.map(value => value * strength), direction, leaves: (isMoon ? 0.55 : 0.9) * smooth(0.1, 0.5, season), drift: isMoon ? moon : sun};
 }
 
 export function makeLight(gl: WebGL2RenderingContext, side: number, still: boolean) {
@@ -300,7 +302,7 @@ export function makeLight(gl: WebGL2RenderingContext, side: number, still: boole
                 return [-1, 1].flatMap(a => [-1, 1].map(b => ({x: morning.x + wy * 0.32 * a - wx * 0.54 * b, y: morning.y - wx * 0.32 * a - wy * 0.54 * b})));
             };
             // Which pane is settled by where the light ends up. Choosing again as it moves would make the whole window jump.
-            const last = panesAt(lightAt(night < MOONSET ? MOONSET - 1e-6 : 1, side, season).direction).map(({x, y}) => Math.hypot(x, y));
+            const last = panesAt(lightAt(night < MOONSET ? 0.67 : 1, side, season).direction).map(({x, y}) => Math.hypot(x, y));
             const pane = panesAt(direction)[last.indexOf(Math.min(...last))];
             gl.uniform3f(at('morning'), morning.x, morning.y, smooth(0.85, 1, night));
             gl.uniform2f(at('window'), lerp(side * 0.35, pane.x, drift), lerp(-0.12, pane.y, drift));
