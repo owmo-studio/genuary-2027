@@ -93,6 +93,19 @@ vec3 throughGrain(vec2 p, Grain g) {
 // White light through every grain together. The backlight and the exposure are balanced against it, so that greys stay grey.
 vec3 screenColour() { return DYES[0] * SHARES.x + DYES[1] * SHARES.y + DYES[2] * SHARES.z; }
 
+// Film has no real grey, only black specks of silver with clear gaps between them. A darker tone has more of them.
+// Each spot has a rank from 0 to 1 that never changes, and it's covered if that is above the share that stays clear.
+float specksAt(vec2 p, float clear) {
+    if (SMOOTH) return clear;
+    // Clumps about 1 micrometre wide, broken up by specks half that size.
+    float noise = 0.6 * gritAt(p * 13.0) + 0.4 * gritAt(mat2(0.8, 0.6, -0.6, 0.8) * p * 27.0 + 31.0);
+    float rank = 1.0 / (1.0 + exp((0.5 - noise) * 10.6));
+    // Specks lie at several depths, so their edges look soft. The bends at both ends keep the average equal to the tone that was recorded.
+    const float SOFT = 0.22;
+    float level = clear < SOFT ? 2.0 * sqrt(SOFT * clear) - SOFT : clear > 1.0 - SOFT ? 1.0 + SOFT - 2.0 * sqrt(SOFT * (1.0 - clear)) : clear;
+    return clamp(0.5 + (level - rank) / (2.0 * SOFT), 0.0, 1.0);
+}
+
 // What the emulsion recorded here: the photo's light after it came through the grain in front, turned into clear
 // film where it was bright and black silver where it was dark. This is the black and white plate.
 float silverAt(vec2 p, Grain g) {
@@ -103,9 +116,9 @@ float silverAt(vec2 p, Grain g) {
     vec3 light = textureLod(photo, uv, 0.0).rgb;
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     float clear = 0.01 + 0.97 * pow(exposed, CONTRAST);
-    // Little light got past the carbon, so the film behind it stays dark. Silver has a fine grit of its own.
-    float reached = max(smoothstep(0.03, -0.05, g.edge), smoothstep(0.02, -0.02, pinholeAt(p)));
-    return clear * reached * (0.92 + 0.16 * gritAt(p * 9.0));
+    // Little light got past the carbon, so the film behind it stays dark.
+    clear *= max(smoothstep(0.03, -0.05, g.edge), smoothstep(0.02, -0.02, pinholeAt(p)));
+    return specksAt(p, clear);
 }
 
 vec3 backlight() { vec3 c = screenColour(); return LIGHT * dot(c, vec3(1.0 / 3.0)) / c; }

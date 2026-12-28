@@ -14,6 +14,8 @@ export interface Look {
     contrast: number;
     /** Leaves the silver out, as on a plate that hasn't been coated yet. */
     bare?: boolean;
+    /** Replaces the silver's specks with a flat grey of the same density, to compare. */
+    smooth?: boolean;
 }
 
 export const plateSize = ({plate}: Look) => plate.map(side => side * GRAINS_PER_INCH) as [number, number];
@@ -22,7 +24,7 @@ export const middleOf = (look: Look) => plateSize(look).map((side, i) => (look.m
 export const constants = (look: Look) => `
 const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', ')});
 const float LIGHT = ${look.light.toFixed(4)}, CONTRAST = ${look.contrast.toFixed(4)};
-const bool BARE = ${!!look.bare};
+const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth};
 `;
 
 /** The grain tile as textures, in the form that Path Marcher takes. */
