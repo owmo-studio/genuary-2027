@@ -36,7 +36,7 @@ The feeling, if there is one, isn't in the code. I set out the evidence, and you
 
 ### What a life looks like
 
-Every life starts with a first dinner and a move. After that it varies: friends, cards, perhaps a baby, perhaps an argument. It takes five to eleven evenings, and ends with a full house, with one plate, or with the two of them having the same meal as the first night. Then someone else's begins.
+Every life starts with a first dinner and a move. After that it varies: friends, cards, perhaps a baby, perhaps an argument. It takes five to eleven evenings, and ends with a full house, with one plate, or with the two of them having the first night's meal again, down to the flowers. Then someone else's begins.
 
 ### What each evening leaves behind
 

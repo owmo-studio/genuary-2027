@@ -592,7 +592,8 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
     if (occasion === 'date' || luck.chance(isMeal && occasion !== 'alone' ? 0.6 : 0)) {
         const at = find(along(luck.uniform(-0.7, 0.7)).x, 0, 0.1, 0.5);
         if (at) {
-            const petals = luck.pick([colours('#e9e2d2', '#d9c78c', '#c99a2a'), colours('#d4614a', '#7e1f22', '#2a1712'), colours('#e3a7a0', '#b5525c', '#d9b04a'), colours('#7f8fc4', '#3d4a86', '#d8c25a')]);
+            // Years later, somebody remembers which flowers they were.
+            const petals = (occasion === 'date' ? room.fork('flowers') : luck).pick([colours('#e9e2d2', '#d9c78c', '#c99a2a'), colours('#d4614a', '#7e1f22', '#2a1712'), colours('#e3a7a0', '#b5525c', '#d9b04a'), colours('#7f8fc4', '#3d4a86', '#d8c25a')]);
             const n = luck.integer(4, 7);
             add('glass', at.x, at.y, 0.04, {a: [0.5, 1, 0, 0, 0.14], c: [petals[0], petals[0], hex('#7f9488')]});
             for (let i = 0; i < 11; i++) {
