@@ -35,7 +35,7 @@ export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: Im
             map: /* glsl */ `
                 SDF map(vec3 p) {
                     SDF silver = SDF(p.z + THICK * 1.2 + ${varnish.toFixed(4)}, vec3(0.0));
-                    SDF carbon = SDF(max(abs(p.z) - THICK * 0.62, -pinholeAt(p.xy)), vec3(1.0, 0.0, 0.0));
+                    SDF carbon = SDF(abs(p.z) - THICK * 0.62, vec3(1.0, 0.0, 0.0));
                     Grain g = grainAt(p.xy);
                     vec2 rim = vec2(g.edge + RIM, abs(p.z) - g.thick + RIM);
                     float d = min(max(rim.x, rim.y), 0.0) + length(max(rim, 0.0)) - RIM;

@@ -16,6 +16,8 @@ export interface Look {
     bare?: boolean;
     /** Replaces the silver's specks with a flat grey of the same density, to compare. */
     smooth?: boolean;
+    /** Lights the plate with a warm microscope lamp, instead of light that turns the whole screen neutral. */
+    microscope?: boolean;
 }
 
 export const plateSize = ({plate}: Look) => plate.map(side => side * GRAINS_PER_INCH) as [number, number];
@@ -24,13 +26,18 @@ export const middleOf = (look: Look) => plateSize(look).map((side, i) => (look.m
 export const constants = (look: Look) => `
 const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', ')});
 const float LIGHT = ${look.light.toFixed(4)}, CONTRAST = ${look.contrast.toFixed(4)};
-const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth};
+const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
 `;
 
 /** The grain tile as textures, in the form that Path Marcher takes. */
-export function grainTextures({size, edge, ids}: Grains) {
+export function grainTextures({size, edge, out, ids}: Grains) {
+    const edges = new Float32Array(size * size * 2);
+    for (let i = 0; i < size * size; i++) {
+        edges[i * 2] = edge[i];
+        edges[i * 2 + 1] = out[i];
+    }
     return {
-        edges: {data: edge, width: size, height: size, format: 'r16f', wrap: 'repeat'},
+        edges: {data: edges, width: size, height: size, format: 'rg16f', wrap: 'repeat'},
         grainIds: {data: ids, width: size, height: size, format: 'rg8', wrap: 'repeat', filter: 'nearest'},
     } as const;
 }

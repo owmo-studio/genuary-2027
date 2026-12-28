@@ -12,6 +12,8 @@ export interface Grains {
     size: number;
     /** Distance to the edge of the nearest grain, negative inside it. */
     edge: Float32Array;
+    /** How far out a point lies in that grain, from 0 in its middle to about 1 at its rim. */
+    out: Float32Array;
     /** The number of that grain, in two bytes. */
     ids: Uint8Array;
 }
@@ -30,7 +32,7 @@ function makeRandom(seed: number) {
 /** The shortest way across the tile, which wraps around. */
 const wrap = (d: number) => d - TILE * Math.round(d / TILE);
 
-export function makeGrains({seed = 7, spread = 1.13, gap = 0.02, corner = 0.05} = {}): Grains {
+export function makeGrains({seed = 7, spread = 1.07, gap = 0.04, corner = 0.05} = {}): Grains {
     const random = makeRandom(seed);
     const count = TILE * TILE;
     const x = new Float64Array(count), y = new Float64Array(count), r = new Float64Array(count);
@@ -86,6 +88,7 @@ export function makeGrains({seed = 7, spread = 1.13, gap = 0.02, corner = 0.05} 
 
     const size = TILE * TEXELS;
     const edge = new Float32Array(size * size);
+    const out = new Float32Array(size * size);
     const ids = new Uint8Array(size * size * 2);
     const close: number[] = [];
     for (let cy = 0; cy < TILE; cy++) for (let cx = 0; cx < TILE; cx++) {
@@ -96,7 +99,7 @@ export function makeGrains({seed = 7, spread = 1.13, gap = 0.02, corner = 0.05} 
         }
         for (let ty = 0; ty < TEXELS; ty++) for (let tx = 0; tx < TEXELS; tx++) {
             const px = cx + (tx + 0.5) / TEXELS, py = cy + (ty + 0.5) / TEXELS;
-            let first = 9, second = 9, id = 0;
+            let first = 9, second = 9, id = 0, middle = 0;
             for (const i of close) {
                 const dx = wrap(px - x[i]), dy = wrap(py - y[i]);
                 const distance = Math.sqrt(dx * dx + dy * dy);
@@ -105,16 +108,17 @@ export function makeGrains({seed = 7, spread = 1.13, gap = 0.02, corner = 0.05} 
                 const c2 = c * c - s * s, s2 = 2 * c * s, c3 = c2 * c - s2 * s, s3 = s2 * c + c2 * s, c5 = c3 * c2 - s3 * s2, s5 = s3 * c2 + c3 * s2;
                 const b = bend[i];
                 const away = distance - r[i] * (1 + b[0] * c2 + b[1] * s2 + b[2] * c3 + b[3] * s3 + b[4] * c5 + b[5] * s5);
-                if (away < first) { second = first; first = away; id = i; } else if (away < second) second = away;
+                if (away < first) { second = first; first = away; id = i; middle = distance / r[i]; } else if (away < second) second = away;
             }
             // Where two grains meet, they press flat against each other. Elsewhere the outline stays round.
             const wall = (first - second + gap) / 2;
             const h = Math.max(corner - Math.abs(first - wall), 0) / corner;
             const at = (cy * TEXELS + ty) * size + cx * TEXELS + tx;
             edge[at] = Math.max(first, wall) + (h * h * corner) / 4;
+            out[at] = middle;
             ids[at * 2] = id & 255;
             ids[at * 2 + 1] = id >> 8;
         }
     }
-    return {size, edge, ids};
+    return {size, edge, out, ids};
 }

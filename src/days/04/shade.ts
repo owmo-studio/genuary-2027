@@ -30,7 +30,7 @@ void main() {
         vec2 jitter = fract(vec2(0.7548777, 0.5698403) * float(i) + turn);
         vec2 p = (gl_FragCoord.xy + jitter - 0.5 - size * 0.5) / size.y * ${look.tall.toFixed(2)} + vec2(${x.toFixed(3)}, ${y.toFixed(3)});
         Grain g = grainAt(p);
-        ${plate ? 'sum += vec3(silverAt(p, g));' : 'sum += backlight() * silverAt(p, g) * (g.edge < 0.0 ? throughGrain(p, g) : vec3(pinholeAt(p) < 0.0));'}
+        ${plate ? 'sum += vec3(silverAt(p, g));' : 'if (g.edge < 0.0) sum += backlight() * silverAt(p, g) * throughGrain(p, g);'}
     }
     colour = vec4(showLinear(sum / ${samples}.0), 1.0);
 }`));
@@ -46,7 +46,7 @@ void main() {
         upload();
         gl.uniform1i(gl.getUniformLocation(program, name), unit);
     };
-    bind(0, 'edges', gl.LINEAR, gl.REPEAT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, edges.width, edges.height, 0, gl.RED, gl.FLOAT, edges.data));
+    bind(0, 'edges', gl.LINEAR, gl.REPEAT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, edges.width, edges.height, 0, gl.RG, gl.FLOAT, edges.data));
     bind(1, 'grainIds', gl.NEAREST, gl.REPEAT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, grainIds.width, grainIds.height, 0, gl.RG, gl.UNSIGNED_BYTE, grainIds.data));
     bind(2, 'photo', gl.LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, photo));
     const {width, height} = gl.canvas;
