@@ -1,5 +1,5 @@
 import type {Random} from '@owmo/engine';
-import {makeHome, type Occasion, type Plan} from './evening';
+import {haveDinner, makeHome, type Evening, type Occasion, type Plan} from './evening';
 
 // Two people have dinner. Everything after that is years.
 
@@ -7,8 +7,9 @@ import {makeHome, type Occasion, type Plan} from './evening';
  * The evenings of one life together, in order, forever. When one runs out, somebody else's begins.
  * Every evening knows what kind it was and who came, and nothing on screen ever says so.
  */
-export function makeYears(random: Random): (evening: number) => Plan {
+export function makeYears(random: Random): (number: number) => Evening {
     const plans: Plan[] = [];
+    const lifetimes = random.fork('years');
     let lives = 0;
 
     function live(luck: Random) {
@@ -51,8 +52,20 @@ export function makeYears(random: Random): (evening: number) => Plan {
         }
     }
 
-    return evening => {
-        while (plans.length <= evening) live(random.fork(`life ${lives++}`));
-        return plans[evening];
+    const dinner = (number: number) => haveDinner(random.fork(`evening ${number}`), plans[number]);
+
+    return number => {
+        while (plans.length <= number) live(lifetimes.fork(`life ${lives++}`));
+        const evening = dinner(number);
+        // It's the same cloth every time, and nothing ever quite washes out.
+        const {home} = plans[number];
+        if (plans[number].occasion === 'moving') return evening;
+        const [long, deep] = evening.table;
+        const marks = plans.slice(0, number).flatMap((plan, before) =>
+            plan.home !== home ? [] : dinner(before).things.filter(({kind, x, y, size}) => (kind === 'spill' || kind === 'ring') && Math.abs(x) + size[0] < long && Math.abs(y) + size[1] < deep && (!evening.round || Math.hypot(x, y) + size[0] < long)),
+        );
+        const table = evening.things.findIndex(({kind}) => kind === 'table');
+        evening.things.splice(table + 1, 0, ...marks.map(mark => ({...mark, a: [mark.a[0] * 0.4, 0]})));
+        return evening;
     };
 }

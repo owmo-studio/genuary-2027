@@ -50,6 +50,8 @@ export interface Evening {
     guests: Guest[];
     menu: string;
     occasion: Occasion;
+    /** From 0 in midwinter, when the tree outside is bare and the sun is low, to 1 in summer. */
+    season: number;
     /** Where the morning ends up: the place nobody used, or else the two who stayed. */
     morning: {x: number; y: number};
 }
@@ -96,6 +98,8 @@ export interface Home {
     hasRush: boolean;
     fur: Colour[];
     plateStyle: number;
+    /** The one the child won't eat without. */
+    smallPlate: Colour;
 }
 export function makeHome(random: Random, isWooden = false): Home {
     return {
@@ -106,6 +110,7 @@ export function makeHome(random: Random, isWooden = false): Home {
         hasRush: random.chance(0.5),
         fur: random.pick([colours('#a8703a', '#6b3d1c', '#e6d3b4'), colours('#77716a', '#3b3734', '#d8d2c6'), colours('#2a2725', '#171514', '#2f2b29')]),
         plateStyle: random.integer(0, 3),
+        smallPlate: random.pick(colours('#e2a53a', '#7fb0b8', '#d9806a')),
     };
 }
 
@@ -339,7 +344,7 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
         if (isMeal) layPlace();
         function layPlace() {
             const eaten = isAbsent ? 0 : occasion === 'argument' ? luck.uniform(0.6, 0.78) : guest.who === 'early' ? 0.62 : isChild ? 0.55 : luck.uniform(0.32, 0.5);
-            const china = isChild ? [luck.pick(colours('#e2a53a', '#7fb0b8', '#d9806a')), hex('#f0ead8')] : plate;
+            const china = isChild ? [home.smallPlate, hex('#f0ead8')] : plate;
             add('plate', x, y, r, {turn: luck.uniform(6), a: [eaten, isChild ? 1 : plateStyle], c: [...china, sauce]});
 
             // What was on it.
@@ -650,5 +655,5 @@ export function haveDinner(random: Random, {occasion, count, home, ...plan}: Pla
 
     const absent = guests.findIndex(guest => guest.who === 'absent');
     const morning = absent >= 0 ? settings[absent] : pair ? {x: (settings[pair[0]].x + settings[pair[1]].x) / 2, y: (settings[pair[0]].y + settings[pair[1]].y) / 2} : stormed >= 0 ? settings[stormed] : occasion === 'cards' ? settings[winner] : occasion === 'moving' ? {x: 0, y: 0} : settings[0];
-    return {things, flames, round, table, guests, menu, occasion, morning};
+    return {things, flames, round, table, guests, menu, occasion, season: random.fork('season').uniform(), morning};
 }

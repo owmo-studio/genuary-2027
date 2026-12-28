@@ -3,11 +3,11 @@ libraries: []
 algorithmic: true
 ---
 
-**I Wasn't There.** A dinner table, seen from above, after everyone has gone. The candles burn out one at a time, the moon crosses the cloth, and morning comes in through the window. Nobody clears up.
+**I Wasn't There.** A dinner table, seen from above, after everyone has gone. The candles burn out, the moon crosses the cloth, morning comes, and then it's another evening, years later, at the same table. You watch a whole life together and never see anyone.
 
 Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't make compelling work because it has no emotions. Everything here, from the subject to this write-up, was my choice.
 
-![The same table by candlelight, by the last candle, by moonlight and in the morning, when the sun reaches a place nobody used](./hours.jpg)
+![Six evenings from one life: a first dinner, a pizza among moving boxes, a birthday with a child, an argument, a place laid for someone who didn't come, and one plate](./years.jpg)
 
 ## how I got here
 
@@ -20,44 +20,60 @@ Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't
 
 **One rule decided the rest:** never draw a person, and never explain. There are no names, labels or hints on the piece.
 
-**What changed once I could see it:**
+**The first version was finished in 20 minutes, and it wasn't good enough.** It made one table after another, and they were all the same evening in different colours. The table for one still had a serving dish and three candles. With the rest of the hour, I changed what the piece is about:
 
-- Morning came, but the light had nowhere to go. It now ends on the plate of whoever didn't come.
-- The things worth finding were too small to read, so I added a way to lean in.
-- Napkins looked like cabbages, the fish looked like a duck and the first cat looked like a pumpkin. All three were redrawn.
-- The cat stayed because it's the only one who did. Lean in and you can see it breathing.
+- **Evenings got a reason.** A birthday, an argument, cards, the first night in a new home. Each one decides what's on the table.
+- **Then they got an order.** Side by side they were scenes. In sequence, with the same plates, chairs and cat, they became two people's years.
+- **The cloth started to remember.** Spills and glass rings from earlier evenings stay on it, faded, so the last table still shows the crowded ones.
+
+Plenty was only wrong: napkins that looked like cabbages, a fish like a duck, a cat like a pumpkin and steel like plaster. All were redrawn.
 
 The feeling, if there is one, isn't in the code. I set out the evidence, and you bring everyone you've ever eaten with.
 
 ## features
 
-![A child's drawing of seven people holding hands, a cat asleep on a chair, and an untouched place setting in the sun](./evidence.jpg)
+![A cat asleep in a moving box, a child's drawing beside an old stain, a glass broken in an argument, and a white cloth with two faded stains](./evidence.jpg)
 
-### What changes each time
+### What a life looks like
 
-The evening happens first, in code, and then only its traces are drawn.
+Every life starts with a first dinner and a move. After that it varies: friends, cards, perhaps a child, perhaps an argument. It takes five to ten evenings, and ends with two people still at the table, with a full house, or with one plate. Then someone else's begins.
+
+### What each evening leaves behind
 
 | What happened | What's left |
 | --- | --- |
-| Someone never came, about half the time | A clean plate, a folded napkin and a chair still tucked in |
+| Someone never came | A clean plate, a folded napkin and a chair still tucked in. The morning light ends there |
 | Someone left early | A chair pushed well back, a glass still mostly full and a napkin dropped on the food |
 | Two people stayed talking | Chairs turned to each other, glasses close, and orange peel, cards or coffee between them |
 | There was a child | Peas moved to the rim, crayons, and a drawing of everyone who was expected |
-| Something spilled | A stain, sometimes under a pile of salt |
-| Someone is left-handed | A glass on the left, and cutlery laid down the other way |
-
-There are one to seven places, four meals, nine tables and sometimes a cake. About one table in thirty is set for one.
+| There was an argument | A chair on its back, a broken glass, tall candles and most of the bread |
+| They had just moved in | Boxes for chairs, paper cups, new keys and a pizza. The cat has found the empty box |
 
 ### What you can do
 
-- **Tap or click** to lean in, and again to lean back.
-- **Drag sideways** to move through the night. Left alone, it takes 80 seconds.
+- **Tap or click** to lean in, and again to lean back. The night waits for you at morning.
+- **Drag sideways** to move through the night, and on into the next evening. Left alone, each takes 48 seconds.
+- **Refresh** for someone else's life.
 
 ## how it works
 
-The snippets are trimmed to the idea. The full versions are in [`evening.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/evening.ts), [`things.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/things.ts) and [`light.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/light.ts).
+The snippets are trimmed to the idea. The full versions are in [`years.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/years.ts), [`evening.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/evening.ts), [`things.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/things.ts) and [`light.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/01/light.ts).
 
-### 1. Decide what happened, then draw the consequences
+### 1. Plan a life, then let the cloth remember it
+
+A life is a short list of evenings, with chance deciding which ones happen. Each evening is seeded by its number, so any of them can be made again. That's how the stains work: the code replays the earlier evenings and keeps only what they spilled.
+
+```ts
+const earlier = plans.slice(0, number).filter(plan => plan.home === home);
+const marks = earlier.flatMap(plan => dinner(plan).things.filter(isStain));
+
+// Under everything else, and fainter than the night it happened.
+things.unshift(...marks.map(mark => ({...mark, strength: mark.strength * 0.4})));
+```
+
+**Use it for** anything that should have a past. If a step can be repeated from its seed, you don't have to save what it did.
+
+### 2. Decide what happened, then draw the consequences
 
 The places aren't decorated at random. Each guest gets a few facts, and the chair, cutlery, glass and napkin follow from them.
 
@@ -77,7 +93,7 @@ add('paper', spot, {people: guests.length});
 
 **Use it for** any system where random results look random. A cause ties the details together, even when nobody can name it.
 
-### 2. Draw the room as a relief map
+### 3. Draw the room as a relief map
 
 ![The table in flat colour, as a height map where brighter is taller, and finally lit](./graphics/relief.jpg)
 
@@ -94,7 +110,7 @@ float shape(vec2 p) {
 
 **Use it for** any scene seen from above. It can't show the underside of anything, such as the space beneath a raised spoon.
 
-### 3. Walk towards the light
+### 4. Walk towards the light
 
 ![Two points on a table. The path from one hits a bottle on its way to the light, and the path from the other is clear](./graphics/shadow.svg)
 
@@ -113,7 +129,7 @@ Dividing by the distance makes shadows sharp where they touch an object and soft
 
 **Use it for** long, low light on anything with a height map, such as terrain, paint or paper.
 
-### 4. Spread the slow work over several frames
+### 5. Spread the slow work over several frames
 
 Three candles meant three walks for every pixel, which was most of the cost. Flames barely move, so each one keeps its shadows in a colour channel of one texture, and each frame only updates one flame. The candles still flicker every frame, because brightness is separate.
 

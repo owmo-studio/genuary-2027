@@ -176,18 +176,18 @@ const smooth = (a: number, b: number, t: number) => {
 const mix3 = (a: number[], b: number[], t: number) => a.map((value, i) => lerp(value, b[i], t));
 
 /** One night, from the last of the candles to the morning. `night` runs from 0 to 1. */
-function lightAt(night: number, side: number) {
+function lightAt(night: number, side: number, season: number) {
     let sky = mix3([0.022, 0.03, 0.058], [0.014, 0.024, 0.054], smooth(0, 0.35, night));
     sky = mix3(sky, [0.12, 0.17, 0.26], smooth(0.58, 0.76, night));
     sky = mix3(sky, [0.15, 0.195, 0.29], smooth(0.76, 1, night));
     const isMoon = night < 0.68;
     const along = isMoon ? smooth(0.28, 0.68, night) : smooth(0.7, 1, night);
     const strength = isMoon ? smooth(0.3, 0.42, night) * (1 - smooth(0.58, 0.67, night)) : smooth(0.71, 0.86, night);
-    const colour = isMoon ? [0.19, 0.28, 0.46] : mix3([2.9, 1.05, 0.3], [2.9, 2.15, 1.35], smooth(0.74, 1, night));
-    const height = isMoon ? lerp(0.45, 0.7, along) : lerp(0.13, 0.4, along);
+    const colour = isMoon ? [0.19, 0.28, 0.46] : mix3([2.9, 1.05, 0.3], mix3([2.75, 2.2, 1.6], [2.95, 2.1, 1.2], season), smooth(0.74, 1, night));
+    const height = isMoon ? lerp(0.45, 0.7, along) : lerp(0.13, lerp(0.29, 0.46, season), along);
     const angle = isMoon ? lerp(2.2, 2.75, along) : lerp(2.95, 2.45, along);
     const direction = [Math.cos(angle) * side * Math.cos(height), Math.sin(angle) * Math.cos(height), Math.sin(height)];
-    return {sky, beam: colour.map(value => value * strength), direction, leaves: isMoon ? 0.5 : 0.85, drift: along};
+    return {sky, beam: colour.map(value => value * strength), direction, leaves: (isMoon ? 0.55 : 0.9) * smooth(0.1, 0.5, season), drift: along};
 }
 
 export function makeLight(gl: WebGL2RenderingContext, side: number, still: boolean) {
@@ -252,10 +252,10 @@ export function makeLight(gl: WebGL2RenderingContext, side: number, still: boole
     }
 
     return {
-        draw(camera: View, wide: Relief, near: Relief | undefined, {flames, morning, things}: Evening, night: number, eyes: number, seconds: number) {
+        draw(camera: View, wide: Relief, near: Relief | undefined, {flames, morning, season, things}: Evening, night: number, eyes: number, seconds: number) {
             const glasses = things.filter(thing => thing.kind === 'glass').slice(0, 8);
             const cat = things.find(thing => thing.kind === 'cat');
-            const {sky, beam, direction, leaves, drift} = lightAt(night, side);
+            const {sky, beam, direction, leaves, drift} = lightAt(night, side, season);
             // A flame leans, dips and then drowns in its own wax.
             const burning = flames.flatMap(({x, y, z, out}, i) => {
                 const life = 1 - smooth(out - 0.02, out, night);

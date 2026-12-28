@@ -1,11 +1,11 @@
 import {defineSketch} from '../../lib/sketch';
-import {haveDinner, type Evening} from './evening';
+import type {Evening} from './evening';
 import {makeLight} from './light';
 import {makeScene, type Relief, type View} from './scene';
 import {makeYears} from './years';
 
 /** Seconds from one dinner to the next, and how much of that is spent opening and closing your eyes. */
-const NIGHT = 56;
+const NIGHT = 48;
 const BLINK = 0.022;
 /** How much closer a tap brings you, and how long it takes to lean in. */
 const CLOSER = {zoom: 2.7, seconds: 1.1};
@@ -22,7 +22,7 @@ export default defineSketch({
         if (!gl || !(gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('This piece needs WebGL 2 with float textures.');
         gl.bindVertexArray(gl.createVertexArray());
 
-        const years = makeYears(random.fork('years'));
+        const years = makeYears(random);
         const scene = makeScene(gl);
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const light = makeLight(gl, random.fork('window').pick([-1, 1]), still);
@@ -50,11 +50,10 @@ export default defineSketch({
             wide = scene.draw(evening.things, {width, height, metres, tall: height > width, x: 0, y: 0}, wide);
             drawn = '';
         };
-        const dinner = (number: number) => haveDinner(random.fork(`evening ${number}`), years(number));
         /** Behind closed eyes, the table is laid again. */
         const visit = (next: number) => {
             number = next;
-            evening = dinner(number);
+            evening = years(number);
             upcoming = undefined;
             isLeaning = false;
             lean = 0;
@@ -125,7 +124,7 @@ export default defineSketch({
                 // Get tomorrow's shaders ready one by one, so laying the table again doesn't take a noticeable pause.
                 if ((rest += step) > 0.4) {
                     rest = 0;
-                    scene.prepare((upcoming ??= dinner(number + 1)).things, 1);
+                    scene.prepare((upcoming ??= years(number + 1)).things, 1);
                 }
                 const goal = isLeaning ? 1 : 0;
                 lean = still ? goal : Math.min(1, Math.max(0, lean + Math.sign(goal - lean) * Math.min(step / CLOSER.seconds, Math.abs(goal - lean))));
