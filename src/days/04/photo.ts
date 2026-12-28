@@ -38,7 +38,7 @@ export const wholePlate = ({plate}: Photo): Look => ({
     plate,
     middle: [0.5, 0.5],
     tall: plate[1] * GRAINS_PER_INCH,
-    light: 20,
+    light: 23.5,
     exposure: EXPOSURES.worn,
     dyes: 'worn',
 });
