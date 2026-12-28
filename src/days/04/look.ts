@@ -1,6 +1,17 @@
 import {exposureGLSL, type Exposure} from './exposure';
 import {GRAINS_PER_INCH, TILE, type Grains} from './grains';
 
+/**
+ * The grains' colours when the plate is looked at, which is long after it was exposed through fresh dyes. Violet fades
+ * the most in light and orange the least, and the whole plate turns warmer. `fresh` comes from the dyes' measured
+ * densities. `old` is matched by eye to a photo of an old plate, and `worn` lies partway, so both are estimates.
+ */
+export const DYES = {
+    fresh: [[0.95, 0.034, 0.004], [0.01, 0.47, 0.01], [0.012, 0.08, 0.6]],
+    worn: [[0.97, 0.1, 0.012], [0.05, 0.48, 0.012], [0.22, 0.16, 0.56]],
+    old: [[0.98, 0.17, 0.03], [0.13, 0.5, 0.025], [0.5, 0.33, 0.6]],
+};
+
 /** What part of the plate to show, and how it's lit. Every distance is in grains. */
 export interface Look {
     /** The plate's size in inches. */
@@ -13,6 +24,8 @@ export interface Look {
     light: number;
     /** How the photo is recorded in the silver. */
     exposure: Exposure;
+    /** How far the dyes have faded since the plate was exposed. */
+    dyes?: keyof typeof DYES;
     /** Leaves the silver out, as on a plate that hasn't been coated yet. */
     bare?: boolean;
     /** Replaces the silver's specks with a flat grey of the same density, to compare. */
@@ -26,6 +39,7 @@ export const middleOf = (look: Look) => plateSize(look).map((side, i) => (look.m
 
 export const constants = (look: Look) => `
 const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', ')});
+const vec3 SHOWN[3] = vec3[3](${DYES[look.dyes ?? 'fresh'].map(c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`).join(', ')});
 const float LIGHT = ${look.light.toFixed(4)};
 const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
 // The untouched reference shows its highlights exactly as they come. Microscope views always soften them.

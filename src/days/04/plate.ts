@@ -10,7 +10,9 @@ export const PLATE_GLSL = /* glsl */ `
 const vec3 DYES[3] = vec3[3](vec3(0.95, 0.034, 0.004), vec3(0.01, 0.47, 0.01), vec3(0.012, 0.08, 0.60));
 // How much of the scene's red, green and blue reaches the emulsion through each grain, from the same curves. It assumes
 // that the yellow filter on the lens evened out the emulsion's extra sensitivity to blue, which is what it was for.
-const vec3 SEES[3] = vec3[3](vec3(0.915, 0.073, 0.012), vec3(0.094, 0.846, 0.060), vec3(0.178, 0.185, 0.637));
+// It also saw little beyond 630 nm. That limit is an estimate, and matters: violet dye lets deep red through, so an
+// emulsion that saw further would turn golds pink.
+const vec3 SEES[3] = vec3[3](vec3(0.86, 0.12, 0.02), vec3(0.071, 0.868, 0.061), vec3(0.036, 0.217, 0.747));
 // The mix, with green the most common.
 const vec3 SHARES = vec3(0.31, 0.42, 0.27);
 // Half the thickness of an average grain after pressing, and how round its rim stays.
@@ -67,7 +69,7 @@ Grain grainAt(vec2 p) {
     g.kind = random.x < SHARES.x ? 0.0 : random.x < SHARES.x + SHARES.y ? 1.0 : 2.0;
     g.thick = THICK * (0.8 + 0.4 * random.y);
     // No two grains took up quite the same amount of dye.
-    g.absorbs = -log(DYES[int(g.kind)]) / (2.0 * THICK) * (0.55 + 0.9 * random.z);
+    g.absorbs = -log(SHOWN[int(g.kind)]) / (2.0 * THICK) * (0.55 + 0.9 * random.z);
     // The silver didn't develop evenly either. Most grains come out bright, and some stay quite dark.
     float uneven = float(plateHash(h + 17u).x) / 4294967295.0;
     // Neighbours also darken together a little, which is what makes the whole plate look grainy from further away.
@@ -121,6 +123,7 @@ vec3 throughGrain(vec2 p, Grain g) {
 }
 
 // White light through every grain together. The backlight is balanced against it, so that greys stay grey.
+// It's always balanced for fresh dyes, so an old plate keeps the warm cast that fading gave it.
 vec3 screenColour() { return DYES[0] * SHARES.x + DYES[1] * SHARES.y + DYES[2] * SHARES.z; }
 
 // Film has no real grey, only black specks of silver with clear gaps between them. A darker tone has more of them.
@@ -159,7 +162,10 @@ float silverAt(vec2 p, Grain g) {
 vec3 backlight() {
     vec3 c = screenColour();
     vec3 lamp = MICROSCOPE ? vec3(1.15, 1.0, 0.8) * 2.4 : dot(c, vec3(1.0 / 3.0)) / c;
-    return LIGHT / 0.711 * lamp;
+    // Faded dyes let more light through. The lamp is dimmed to match, so plates of every age look equally bright.
+    vec3 shown = SHOWN[0] * SHARES.x + SHOWN[1] * SHARES.y + SHOWN[2] * SHARES.z;
+    const vec3 EYE = vec3(0.2126, 0.7152, 0.0722);
+    return LIGHT / 0.711 * lamp * dot(c * lamp, EYE) / dot(shown * lamp, EYE);
 }
 `;
 

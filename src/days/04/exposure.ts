@@ -48,6 +48,9 @@ export const EXPOSURES = {
      * emulsion turns it into silver. How the camera squeezed it and how the emulsion responded are estimates.
      */
     plate: {...PLAIN, squeezed: 1.6, densest: 2},
+    /** The same plate for faded dyes. Its colours are kept further apart, to make up for what fading takes away. */
+    plateWorn: {...PLAIN, squeezed: 1.6, densest: 2, purity: 1.5},
+    plateOld: {...PLAIN, squeezed: 1.6, densest: 2, purity: 1.9},
     /** The main look, tuned towards real Autochromes: glowing reds, olive greens, warm shadows and creamy highlights. */
     garden: {
         ...FOGGED,
