@@ -1,3 +1,4 @@
+import {exposureGLSL, type Exposure} from './exposure';
 import {GRAINS_PER_INCH, TILE, type Grains} from './grains';
 
 /** What part of the plate to show, and how it's lit. Every distance is in grains. */
@@ -10,8 +11,8 @@ export interface Look {
     tall: number;
     /** Brightness of the lamp behind the plate. */
     light: number;
-    /** How strongly the silver separates light from dark. Lumière's plates were steep, which kept their colours rich. */
-    contrast: number;
+    /** How the photo is recorded in the silver. */
+    exposure: Exposure;
     /** Leaves the silver out, as on a plate that hasn't been coated yet. */
     bare?: boolean;
     /** Replaces the silver's specks with a flat grey of the same density, to compare. */
@@ -25,9 +26,9 @@ export const middleOf = (look: Look) => plateSize(look).map((side, i) => (look.m
 
 export const constants = (look: Look) => `
 const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', ')});
-const float LIGHT = ${look.light.toFixed(4)}, CONTRAST = ${look.contrast.toFixed(4)};
+const float LIGHT = ${look.light.toFixed(4)};
 const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
-`;
+${exposureGLSL(look.exposure)}`;
 
 /** The grain tile as textures, in the form that Path Marcher takes. */
 export function grainTextures({size, edge, out, ids}: Grains) {

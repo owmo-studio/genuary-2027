@@ -127,10 +127,15 @@ float silverAt(vec2 p, Grain g) {
     if (BARE) return 1.0;
     vec2 uv = p / PLATE + 0.5;
     if (uv != clamp(uv, 0.0, 1.0)) return 0.0;
-    vec3 sensitivity = DYES[int(g.kind)] / screenColour();
-    vec3 light = textureLod(photo, uv, 0.0).rgb;
+    vec3 sensitivity = pow(DYES[int(g.kind)] / screenColour(), vec3(PURITY));
+    int kind = int(g.kind);
+    // A soft lens spreads each point of the photo over many grains, so each grain records a point somewhere close by.
+    vec2 spot = vec2(plateHash(uvec3(ivec3(ivec2(floor(p * 2.0)), 11) + 100000)).xy) / 4294967295.0;
+    uv += SOFTNESS * sqrt(-2.0 * log(spot.x + 1e-6)) * vec2(cos(6.2832 * spot.y), sin(6.2832 * spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
+    vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
-    float clear = (0.01 + 0.97 * pow(exposed, CONTRAST)) * g.clears;
+    exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
+    float clear = (0.01 * CLEAREST + 0.97 * CLEAREST * pow(exposed, CONTRAST)) * g.clears;
     // Little light got past the carbon, so the film behind it stays dark.
     clear *= smoothstep(0.03, -0.05, g.edge);
     return specksAt(p, clear);
