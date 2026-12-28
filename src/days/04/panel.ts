@@ -1,4 +1,5 @@
 import css from './panel.css?inline';
+import {AGES, type Age} from './photo';
 
 const RESOLUTIONS = [150, 300, 600, 720];
 
@@ -8,6 +9,7 @@ const HTML = `
     <div class="steps">
         <label class="step" id="upload"><span>Upload</span><input id="file" type="file" accept="image/*" aria-label="Upload a photo"></label>
         <select id="dpi" aria-label="Resolution">${RESOLUTIONS.map(dpi => `<option value="${dpi}"${dpi === 300 ? ' selected' : ''}>${dpi} dpi</option>`).join('')}</select>
+        <select id="age" aria-label="Look">${Object.entries(AGES).map(([age, {name}]) => `<option value="${age}"${age === 'stronger' ? ' selected' : ''}>${name}</option>`).join('')}</select>
         <button class="step" id="render" type="button"><span>Render</span><i></i></button>
         <button class="step" id="export" type="button"><span>Export</span></button>
     </div>
@@ -26,7 +28,7 @@ export interface PanelState {
 }
 
 /** The controls, in the order they're used. */
-export function makePanel(on: {upload(file: File): void; render(): void; export(): void; dpi(): void}) {
+export function makePanel(on: {upload(file: File): void; render(): void; export(): void; change(): void}) {
     const host = document.createElement('div');
     // The engine gives every element a black background and full height.
     host.style.cssText = 'position:fixed;inset:0;height:auto;background:none;overflow:visible;pointer-events:none';
@@ -45,7 +47,7 @@ export function makePanel(on: {upload(file: File): void; render(): void; export(
     });
     $('render').addEventListener('click', on.render);
     $('export').addEventListener('click', on.export);
-    $('dpi').addEventListener('change', on.dpi);
+    for (const choice of ['dpi', 'age']) $(choice).addEventListener('change', on.change);
 
     let depth = 0;
     const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
@@ -66,6 +68,7 @@ export function makePanel(on: {upload(file: File): void; render(): void; export(
 
     return {
         dpi: () => Number($<HTMLSelectElement>('dpi').value),
+        age: () => $<HTMLSelectElement>('age').value as Age,
         /** How much of the window's height the controls take, in CSS pixels. */
         height: () => root.querySelector('.panel')!.getBoundingClientRect().height + 16,
         show({message, isProblem = false, next, canRender, canExport, progress}: PanelState) {
@@ -75,7 +78,7 @@ export function makePanel(on: {upload(file: File): void; render(): void; export(
             $('render').querySelector('i')!.style.width = `${(progress ?? 0) * 100}%`;
             $<HTMLButtonElement>('render').disabled = !canRender;
             $<HTMLButtonElement>('export').disabled = !canExport;
-            $<HTMLSelectElement>('dpi').disabled = progress !== undefined;
+            for (const choice of ['dpi', 'age']) $<HTMLSelectElement>(choice).disabled = progress !== undefined;
             for (const step of ['upload', 'render', 'export']) $(step).classList.toggle('next', step === next);
         },
         destroy() {

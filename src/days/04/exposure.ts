@@ -34,6 +34,8 @@ export interface Exposure {
     cast: [number, number, number];
     /** The clearest that the silver gets, so highlights stay below white. */
     clearest: number;
+    /** Squeezes the brightest parts of the finished picture, instead of showing them as they come. */
+    shoulder?: boolean;
     /** How the plate treats each hue: 12 of them, every 30 degrees around OKLab. Each has a turn in degrees, how much of its strength is kept, and its brightness. */
     hues?: [turn: number, kept: number, bright: number][];
 }
@@ -43,16 +45,23 @@ const PLAIN: Exposure = {
     shadow: [0, 0, 0], fog: [0, 0, 0], cast: [1, 1, 1], clearest: 1,
 };
 
+/** An old plate's response: closed shadows, highlights that level off below white, and a rose skew. All of it is judged by eye. */
+const rose = (light: number, clearest: number, fog: number, [orange, green, violet]: [number, number, number]): Exposure => ({
+    ...PLAIN, densest: 2.4, half: 0.057, steep: 1, clearest, fog: [fog * orange, fog * green, fog * violet], cast: [light * orange, light * green, light * violet],
+});
+
 export const EXPOSURES = {
-    /** No adjustments at all: the photo through the grains, and back. This is the tool's look. */
+    /** No adjustments at all: the photo through the grains, and back. */
     plain: PLAIN,
+    halfway: rose(0.51, 0.935, 0.012, [1, 0.77, 0.73]),
+    stronger: rose(0.4, 0.92, 0.016, [1, 0.68, 0.62]),
     /**
      * An alternative that the tool doesn't use: the photo as an old plate would have taken it. The scene's light comes back out of the digital photo, and the emulsion
      * turns it into silver. How the camera squeezed it and how the emulsion responded are estimates. Each hue is set so the
      * finished plate treats known colours as Flemming Sorvin's study of Autochromes found, and the uneven cast keeps middle greys neutral.
      */
     worn: {
-        ...PLAIN, squeezed: 1.2, densest: 2.4, half: 0.057, steep: 1, purity: 2.2, cast: [0.813, 0.906, 1.100],
+        ...PLAIN, shoulder: true, squeezed: 1.2, densest: 2.4, half: 0.057, steep: 1, purity: 2.2, cast: [0.813, 0.906, 1.100],
         // Warm colours stay strong and turn towards orange. Greens, blues and violets are held back.
         hues: [
             [31.377, 0.781, 0.976], [19.973, 0.918, 0.982], [8.478, 0.913, 1.011], [-2.978, 0.945, 1.035],

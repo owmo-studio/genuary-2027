@@ -50,8 +50,8 @@ const vec3 LAMP = vec3(${(look.lamp ?? [1, 1, 1]).map(v => v.toFixed(4)).join(',
 const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
 ${exposureGLSL(look.exposure)}`;
 
-/** How linear light becomes screen colours. The untouched reference shows its highlights exactly as they come, except through a microscope. */
-export const showGLSL = (look: Look) => `const bool STRAIGHT = ${!look.microscope && look.exposure.densest === 0 && look.exposure.fog.every(v => v === 0)};
+/** How linear light becomes screen colours. Highlights show exactly as they come, except through a microscope or with a shoulder. */
+export const showGLSL = (look: Look) => `const bool STRAIGHT = ${!look.microscope && !look.exposure.shoulder};
 ${SHOW_GLSL}`;
 
 /** The grain tile as textures, in the form that Path Marcher takes. */
