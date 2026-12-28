@@ -18,7 +18,7 @@ This video from Technology Connections is what started it:
 
 ## how it works
 
-It isn't a colour filter laid over a photo. The shader follows the real process: it records a black and white plate first, then finds the colour again by lighting it. Nothing in the photo is adjusted, so the softer colours come from the grains alone. The snippets are trimmed to the idea. The full version is in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts).
+It isn't a colour filter laid over a photo. The shader follows the real process: it records a black and white plate first, then finds the colour again by lighting it. The snippets are trimmed to the idea. The full versions are in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts), [`lens.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/lens.ts) and [`exposure.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/exposure.ts).
 
 ### 1. Send the light through twice
 
@@ -43,7 +43,7 @@ vec3 color = LAMP * silver * DYES[g.kind];
 
 ![One tile of grey circles, then the same tile three times in a row with different colours each time](./graphics/one-tile.svg)
 
-A 6 × 4 inch plate has about 96 million grains. The shader stores the outlines of 4,096, in a tile that repeats without a seam. Everything else about a grain comes from scrambling its place on the plate into random numbers: its colour, its thickness, how much dye it took up and how dark it is. The shapes repeat, but the pattern you see doesn't.
+At 6 × 4 inches, the tool's plate has about 128 million grains. The shader stores the outlines of 4,096, in a tile that repeats without a seam. Everything else about a grain comes from scrambling its place on the plate into random numbers: its colour, its thickness, how much dye it took up and how dark it is. The shapes repeat, but the pattern you see doesn't.
 
 ```glsl
 vec2 tile = floor(p / 64.);
@@ -59,20 +59,25 @@ Each pixel then averages 256 spots, so a full picture settles into soft colour i
 
 **Use it for** crowds, gravel, leaves or anything with too many pieces to store. Make every random choice from the piece's own place, and it looks the same at any zoom.
 
-### 3. Set how strong the dyes are
+### 3. Take the photo with an old camera
 
-![Orange, green and violet dye at half strength, as measured, at 1.2 times and at twice the strength, getting darker and purer](./graphics/dye.svg)
+![The portrait with only the grains, then with the old camera too: softer, a little darker in the corners and slightly rose](./camera.jpg)
 
-No dye is pure, so every grain lets a little of the wrong colours through. That is what softens the picture. Denser dye blocks more of them, and the colours get stronger. The tool uses 1.2 times the density that was measured on a real plate.
+With only the grains, on the left, the picture still looks modern. A digital photo is too clean. So before the grains see it, the photo goes through an old lens, which softens the edges, darkens the corners and lets bright areas glow. Then the silver records it on a curve that never quite reaches black or white.
+
+Old plates also tend to lean towards one colour, in the lights and darks alike. Here the green and violet grains record a little less than the orange ones, which turns everything slightly rose.
 
 ```glsl
-// Twice the dye blocks the light twice over, so density is a power.
-vec3 through = pow(DYES[g.kind], vec3(1.2));
+// The lens: a sharp picture, with a little of a very blurred one.
+vec3 light = mix(blur(p, SHARP), blur(p, WIDE), .08);
+light *= 1. - .3 * cornerAt(p);
+
+// The silver: what each grain lets through, on film's curve.
+float seen = dot(light, SEES[g.kind]) * LEAN[g.kind];
+float silver = .01 + .94 * pow(10., -2.4 / (1. + seen / .057));
 ```
 
-Denser dye also makes the plate darker, so the lamp has to be brighter.
-
-**Use it for** coloured glass, ink, syrup or deep water. Multiplying a colour only dims it, but a power makes it richer as it gets thicker.
+**Use it for** making anything digital look photographed. Do it before the grain, so that the picture gets softer and the grain stays sharp.
 
 ### 4. Check it against real light
 
@@ -88,12 +93,12 @@ After tuning, the two are hard to tell apart: they match with a correlation of 0
 
 | Part | Where it comes from |
 | --- | --- |
-| Grains per inch | Published: about four million to the square inch |
+| Grain size | Published: 10 to 15 micrometres, and about four million to the square inch. The tool's are 11 micrometres apart, or about five million, for a quieter picture |
 | Fresh dye colours | Measured by others on an unfaded plate, and traced from their graph |
 | Grain shapes and dark gaps | Matched by eye to microscope photos of real plates |
 | Dye strength and lamp brightness | Chosen by eye, with the dyes a little denser than measured |
 | The mix of colours | Green is the most common, as it was on most of the real plates that Lavédrine and Gandolfo studied. The exact shares are a guess |
-| How the plate responds to light | Simplified. The silver keeps the photo's own light and dark, where a real plate would lose some of both |
+| The lens, the film's curve and the rose lean | Judged by eye against photos of old plates, which vary a lot |
 
 ## references
 
@@ -104,4 +109,5 @@ After tuning, the two are hard to tell apart: they match with a correlation of 0
 - [Filmcolors](https://filmcolors.org/timeline-entry/1336/), microscope photos of real plates
 - [Ciortan, Arteaga and Trumpy, 2025](https://colours-repository.iesl.forth.gr/records/nawny-jbp83/files/epj+%20paper.pdf), the dyes' measured colours, from Lavédrine and Gandolfo's 2013 book
 - [Lavédrine and Gandolfo, 1993](https://resources.culturalheritage.org/pmgtopics/1993-volume-five/05_14_Lavedrine.html), what pressing the grains does to light
+- [Grace Nuth](https://www.gracenuth.com/blog/hazydreamofautochrome), a collection of Autochromes, used to judge the old look
 - [The Metropolitan Museum of Art](https://www.metmuseum.org/ru/perspectives/on-view-january-2530-original-autochromes-produced-using-the-first-color-photographic-process), original Autochromes
