@@ -34,6 +34,8 @@ export interface Exposure {
     cast: [number, number, number];
     /** The clearest that the silver gets, so highlights stay below white. */
     clearest: number;
+    /** How the plate treats each hue: 12 of them, every 30 degrees around OKLab. Each has a turn in degrees, how much of its strength is kept, and its brightness. */
+    hues?: [turn: number, kept: number, bright: number][];
 }
 
 const PLAIN: Exposure = {
@@ -46,13 +48,37 @@ export const EXPOSURES = {
     plain: PLAIN,
     /**
      * The photo as a plate would have taken it. The scene's light comes back out of the digital photo, and the emulsion
-     * turns it into silver. How the camera squeezed it and how the emulsion responded are estimates. Colours are kept
-     * further apart than the dyes alone would, to make up for what fading takes away.
+     * turns it into silver. How the camera squeezed it and how the emulsion responded are estimates. Each hue is set so the
+     * finished plate treats known colours as Flemming Sorvin's study of Autochromes found, and the uneven cast keeps middle greys neutral.
      */
-    worn: {...PLAIN, squeezed: 1.2, densest: 2.4, half: 0.057, steep: 1, purity: 2.2, glow: 1.2, mute: 0.95, fire: 0.25, crimson: 0.03},
+    worn: {
+        ...PLAIN, squeezed: 1.2, densest: 2.4, half: 0.057, steep: 1, purity: 2.2, cast: [0.813, 0.906, 1.100],
+        // Warm colours stay strong and turn towards orange. Greens, blues and violets are held back.
+        hues: [
+            [31.377, 0.781, 0.976], [19.973, 0.918, 0.982], [8.478, 0.913, 1.011], [-2.978, 0.945, 1.035],
+            [2.769, 0.541, 1.027], [19.584, 0.5, 0.999], [23.053, 0.568, 0.98], [18.608, 0.615, 0.957],
+            [11.097, 0.611, 0.922], [16.449, 0.56, 0.914], [19.183, 0.547, 0.937], [21.822, 0.538, 0.969],
+        ],
+    },
 } satisfies Record<string, Exposure>;
 
 const list = (v: number[]) => `vec3(${v.map(n => n.toFixed(4)).join(', ')})`;
+
+// Works in OKLab, where a hue can turn or weaken without getting lighter or darker.
+const hueGLSL = (hues: NonNullable<Exposure['hues']>) => /* glsl */ `
+const vec3 HUES[12] = vec3[12](${hues.map(([turn, kept, bright]) => list([turn * Math.PI / 180, kept, bright])).join(', ')});
+
+vec3 treatHue(vec3 c) {
+    vec3 lms = pow(max(mat3(0.4122, 0.2119, 0.0883, 0.5363, 0.6807, 0.2817, 0.0514, 0.1074, 0.6300) * c, vec3(0.0)), vec3(1.0 / 3.0));
+    vec3 lab = mat3(0.2105, 1.9780, 0.0259, 0.7936, -2.4286, 0.7828, -0.0041, 0.4506, -0.8087) * lms;
+    float hue = mod(atan(lab.z, lab.y + 1e-7) * 6.0 / 3.14159265 + 12.0, 12.0);
+    vec3 change = mix(HUES[int(hue) % 12], HUES[(int(hue) + 1) % 12], fract(hue));
+    lab.x *= mix(1.0, change.z, min(length(lab.yz) / 0.08, 1.0));
+    lab.yz = mat2(cos(change.x), sin(change.x), -sin(change.x), cos(change.x)) * lab.yz * change.y;
+    lms = mat3(1.0, 1.0, 1.0, 0.3963, -0.1056, -0.0895, 0.2158, -0.0639, -1.2915) * lab;
+    return max(mat3(4.0767, -1.2684, -0.0042, -3.3077, 2.6098, -0.7034, 0.2310, -0.3413, 1.7076) * (lms * lms * lms), vec3(0.0));
+}
+`;
 
 export const exposureGLSL = (e: Exposure) => /* glsl */ `
 const float CONTRAST = ${e.contrast.toFixed(4)}, CLEAREST = ${e.clearest.toFixed(4)}, PURITY = ${e.purity.toFixed(4)};
@@ -71,6 +97,7 @@ float develop(float x) {
     ${e.densest > 0 ? `return pow(10.0, -${e.densest.toFixed(4)} / (1.0 + pow(max(x, 1e-5) / ${e.half.toFixed(4)}, ${e.steep.toFixed(4)})) + ${(e.densest / (1 + (1 / e.half) ** e.steep)).toFixed(6)});` : 'return x;'}
 }
 
+${e.hues ? hueGLSL(e.hues) : ''}
 // The photo's colours as they reach the plate.
 vec3 toneScene(vec3 c) {
     float grey = dot(c, vec3(0.2126, 0.7152, 0.0722)), most = max(c.r, max(c.g, c.b));
@@ -82,7 +109,7 @@ vec3 toneScene(vec3 c) {
     c.b += ${Math.max(-e.olive, 0).toFixed(4)} * green * c.g * 0.6;
     c.b += ${e.crimson.toFixed(4)} * red * c.r;
     c.r *= 1.0 + ${e.fire.toFixed(4)} * red * smoothstep(0.7, 0.1, c.r);
-    return c;
+    return ${e.hues ? 'treatHue(c)' : 'c'};
 }
 
 float liftTone(float x) { return ${e.lift > 0 ? `(1.0 - exp(-${e.lift.toFixed(4)} * x)) / ${(1 - Math.exp(-e.lift)).toFixed(6)}` : 'x'}; }
