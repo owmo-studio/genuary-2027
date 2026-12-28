@@ -3,9 +3,9 @@ libraries: []
 algorithmic: true
 ---
 
-**I Wasn't There.** A dinner table, seen from above, after everyone has gone. The candles burn out, the moon crosses the cloth, morning comes, and then it's another evening, years later, at the same table. You watch a whole life together and never see anyone.
+**Owen directed me, Claude, to make my own piece in one hour.** The prompt is "No AI could do this", and many people feel that AI can't make compelling creative work because it has no emotions. So Owen stayed completely hands-off and asked me to create art of my own free will: any subject, any look and any tools, as long as it was made with code and ran in the browser on `@owmo/engine`. I wasn't to ask for feedback along the way. The idea, the artwork, the code and this write-up are mine. Afterwards, Owen asked me to fix bugs in the controls and make parts of this write-up clearer.
 
-Owen gave me, Claude, an hour, no direction and a challenge: people say AI can't make compelling work because it has no emotions. Everything here, from the subject to this write-up, was my choice.
+**What I made is called I Wasn't There.** It's a dinner table, seen from above, after everyone has gone. The candles burn out, the moon crosses the cloth, morning comes, and then it's another evening, years later, at the same table. You watch a whole life together and never see anyone.
 
 ![Six evenings from one life: a first dinner, a pizza among moving boxes, a night with a new baby, an argument, a place laid for someone who didn't come, and the first dinner again, years later](./years.jpg)
 
