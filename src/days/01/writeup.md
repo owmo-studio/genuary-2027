@@ -52,9 +52,19 @@ Every life starts with a first dinner and a move. After that it varies: friends,
 
 ### What you can do
 
-- **Tap or click** to lean in, and again to lean back. The night waits for you at morning.
-- **Drag sideways** to move through the night, and on into the next evening. Left alone, each takes 36 seconds.
-- **Refresh** for someone else's life.
+You don't have to do anything. Left alone, each evening lasts 36 seconds, goes dark for a moment and becomes the next one.
+
+| To do this | On a computer | On a phone |
+| --- | --- | --- |
+| **Look closer** | Click the spot you want to see | Tap it |
+| **Look away** | Click again, anywhere | Tap again, anywhere |
+| **Go later** | Hold the mouse button and drag right | Slide a finger right |
+| **Go back** | Drag left | Slide left |
+| **See another life** | The round arrow | The round arrow |
+
+- **While you're close,** the night carries on until morning, then waits. The next evening only comes once you look away.
+- **Dragging** across the whole picture is one whole night. Keep going past morning for the next evening, or back past the candles for the one before.
+- **The round arrow** can't be undone. It ends this life and starts a different one, and so does opening the full window.
 
 ## how it works
 
