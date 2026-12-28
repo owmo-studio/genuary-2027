@@ -28,6 +28,8 @@ export const constants = (look: Look) => `
 const vec2 PLATE = vec2(${plateSize(look).map(side => side.toFixed(1)).join(', ')});
 const float LIGHT = ${look.light.toFixed(4)};
 const bool BARE = ${!!look.bare}, SMOOTH = ${!!look.smooth}, MICROSCOPE = ${!!look.microscope};
+// The untouched reference shows its highlights exactly as they come. Microscope views always soften them.
+const bool STRAIGHT = ${!look.microscope && look.exposure.densest === 0 && look.exposure.fog.every(v => v === 0)};
 ${exposureGLSL(look.exposure)}`;
 
 /** The grain tile as textures, in the form that Path Marcher takes. */

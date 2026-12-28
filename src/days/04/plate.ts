@@ -5,8 +5,12 @@ import {TILE} from './grains';
  * Needs the textures `edges`, `grainIds` and `photo`, and the constant PLATE: its size in grains.
  */
 export const PLATE_GLSL = /* glsl */ `
-// Light that gets through the middle of an average grain, in linear red, green and blue.
-const vec3 DYES[3] = vec3[3](vec3(0.84, 0.13, 0.03), vec3(0.19, 0.46, 0.05), vec3(0.26, 0.15, 0.50));
+// Light that gets through the middle of an average grain, in linear red, green and blue. Worked out from the densities
+// of an unfaded plate's dyes: Fig. 5a in Ciortan, Arteaga and Trumpy, Eur. Phys. J. Plus 140:384 (2025).
+const vec3 DYES[3] = vec3[3](vec3(0.95, 0.034, 0.004), vec3(0.01, 0.47, 0.01), vec3(0.012, 0.08, 0.60));
+// How much of the scene's red, green and blue reaches the emulsion through each grain, from the same curves. It assumes
+// that the yellow filter on the lens evened out the emulsion's extra sensitivity to blue, which is what it was for.
+const vec3 SEES[3] = vec3[3](vec3(0.915, 0.073, 0.012), vec3(0.094, 0.846, 0.060), vec3(0.178, 0.185, 0.637));
 // The mix, with green the most common.
 const vec3 SHARES = vec3(0.31, 0.42, 0.27);
 // Half the thickness of an average grain after pressing, and how round its rim stays.
@@ -116,7 +120,7 @@ vec3 throughGrain(vec2 p, Grain g) {
     return wornAt(p, g) * kept * exp(-g.absorbs * dyeAt(p, g) * thicknessAt(g));
 }
 
-// White light through every grain together. The backlight and the exposure are balanced against it, so that greys stay grey.
+// White light through every grain together. The backlight is balanced against it, so that greys stay grey.
 vec3 screenColour() { return DYES[0] * SHARES.x + DYES[1] * SHARES.y + DYES[2] * SHARES.z; }
 
 // Film has no real grey, only black specks of silver with clear gaps between them. A darker tone has more of them.
@@ -140,12 +144,12 @@ float silverAt(vec2 p, Grain g) {
     if (BARE) return 1.0;
     vec2 uv = p / PLATE + 0.5;
     if (uv != clamp(uv, 0.0, 1.0)) return 0.0;
-    vec3 sensitivity = pow(DYES[int(g.kind)] / screenColour(), vec3(PURITY));
+    vec3 sensitivity = pow(SEES[int(g.kind)], vec3(PURITY));
     int kind = int(g.kind);
-    vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
+    vec3 light = toneScene(sceneLight(textureLod(photo, uv, 0.0).rgb));
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
-    float clear = (FOG[kind] + 0.97 * CLEAREST * pow(liftTone(exposed), CONTRAST)) * g.clears;
+    float clear = min(FOG[kind] + CLEAREST * develop(liftTone(exposed)), 1.0) * g.clears;
     // Little light got past the carbon, so the film behind it stays dark.
     clear *= smoothstep(0.03, -0.05, g.edge);
     return specksAt(p, clear);
@@ -163,10 +167,11 @@ vec3 backlight() {
 export const SHOW_GLSL = /* glsl */ `
 vec3 showLinear(vec3 c) {
     c = max(c, vec3(0.0));
+    if (STRAIGHT) c = min(c, vec3(1.0));
     // Straight up to 0.7, then a soft shoulder that keeps the brightest grains from clipping.
     // All three channels shrink together, so a bright grain keeps its colour and never turns white.
-    float most = max(c.r, max(c.g, c.b)), over = max(most - 0.7, 0.0);
-    c *= (min(most, 0.7) + 0.3 * over / (over + 0.3)) / max(most, 1e-6);
+    float most = max(c.r, max(c.g, c.b)), over = STRAIGHT ? 0.0 : max(most - 0.7, 0.0);
+    c *= (min(most, STRAIGHT ? 1.0 : 0.7) + 0.3 * over / (over + 0.3)) / max(most, 1e-6);
     return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 `;

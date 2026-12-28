@@ -3,9 +3,15 @@
  * exposed theirs, so this part is a choice and not a measurement. The grains in front stay the same.
  */
 export interface Exposure {
-    /** How strongly the silver separates light from dark. Lumière's plates were steep, which kept their colours rich. */
+    /** How strongly a camera squeezed the highlights when it made the photo. The scene's light is worked back from it. 0 trusts the photo. */
+    squeezed: number;
+    /** Develops like an emulsion, with the darkest silver this dense. 0 records light exactly as it came. */
+    densest: number;
+    /** The light that leaves the emulsion half developed, as a share of white. Lower means a longer exposure. */
+    half: number;
+    /** Extra contrast on top of that. 1 adds none. */
     contrast: number;
-    /** How strictly the plate keeps the three colours apart. 1 is what the dyes alone would do, which dulls strong reds. */
+    /** How strictly the plate keeps the three colours apart. 1 is what the dyes alone would do. */
     purity: number;
     /** How strong warm colours and violets are, and how strong greens are. 1 leaves the photo alone. */
     glow: number;
@@ -29,22 +35,31 @@ export interface Exposure {
 }
 
 const PLAIN: Exposure = {
-    contrast: 1.35, purity: 1, glow: 1, mute: 1, olive: 0, crimson: 0, fire: 0, lift: 0, shadow: [0, 0, 0], fog: [0.01, 0.01, 0.01], cast: [1, 1, 1], clearest: 1,
+    squeezed: 0, densest: 0, half: 0.06, contrast: 1, purity: 1, glow: 1, mute: 1, olive: 0, crimson: 0, fire: 0, lift: 0,
+    shadow: [0, 0, 0], fog: [0, 0, 0], cast: [1, 1, 1], clearest: 1,
 };
+const FOGGED = {...PLAIN, fog: [0.01, 0.01, 0.01], clearest: 0.97} satisfies Exposure;
 
 export const EXPOSURES = {
+    /** No adjustments at all: the photo through the grains, and back. The reference that every other look is judged against. */
     plain: PLAIN,
+    /**
+     * The photo as a plate would have taken it. The scene's light comes back out of the digital photo, and the
+     * emulsion turns it into silver. How the camera squeezed it and how the emulsion responded are estimates.
+     */
+    plate: {...PLAIN, squeezed: 1.6, densest: 2},
     /** The main look, tuned towards real Autochromes: glowing reds, olive greens, warm shadows and creamy highlights. */
     garden: {
-        contrast: 1.45, purity: 2.3, glow: 1.4, mute: 1.1, olive: 0.45, crimson: 0.16, fire: 1.3, lift: 1.6,
-        shadow: [0.002, 0.003, 0.007], fog: [0.01, 0.008, 0.002], cast: [1.04, 1.02, 0.79], clearest: 1,
+        ...FOGGED,
+        contrast: 1.45, purity: 1.25, glow: 1.05, mute: 1, olive: 0.4, crimson: 0, fire: 0.8, lift: 1.6,
+        shadow: [0.002, 0.003, 0.007], fog: [0.01, 0.008, 0.002], cast: [1.02, 1.02, 0.82],
     },
     /** Deep brown shadows, glowing oranges and olive greens. */
-    ember: {...PLAIN, fire: 1.4, lift: 0.7, crimson: 0.02, contrast: 1.6, purity: 2.3, glow: 1.5, mute: 0.55, olive: 0.5, shadow: [0.004, 0.012, 0.019], cast: [1.14, 0.96, 0.8], clearest: 0.93},
+    ember: {...FOGGED, fire: 1.4, lift: 0.7, crimson: 0.02, contrast: 1.6, purity: 1.25, glow: 1.15, mute: 0.55, olive: 0.5, shadow: [0.004, 0.012, 0.019], cast: [1.14, 0.96, 0.8], clearest: 0.93},
     /** A pink veil over the light parts, with soft contrast. */
-    rose: {...PLAIN, fire: 1.1, lift: 0.9, crimson: 0.1, contrast: 1.3, purity: 1.9, glow: 1.35, mute: 0.5, olive: 0.2, shadow: [0.004, 0.014, 0.012], cast: [1.12, 0.88, 0.99], clearest: 0.9},
+    rose: {...FOGGED, fire: 1.1, lift: 0.9, crimson: 0.1, contrast: 1.3, purity: 1.1, glow: 1.05, mute: 0.5, olive: 0.2, shadow: [0.004, 0.014, 0.012], cast: [1.12, 0.88, 0.99], clearest: 0.9},
     /** Cool teal greens and shadows, with the reds left to stand out. */
-    glade: {...PLAIN, fire: 1.2, lift: 0.7, crimson: 0.05, contrast: 1.45, purity: 2.1, glow: 1.4, mute: 0.7, olive: -0.4, shadow: [0.016, 0.006, 0.01], cast: [0.92, 1.04, 0.98], clearest: 0.95},
+    glade: {...FOGGED, fire: 1.2, lift: 0.7, crimson: 0.05, contrast: 1.45, purity: 1.2, glow: 1.1, mute: 0.7, olive: -0.4, shadow: [0.016, 0.006, 0.01], cast: [0.92, 1.04, 0.98], clearest: 0.95},
 } satisfies Record<string, Exposure>;
 
 const list = (v: number[]) => `vec3(${v.map(n => n.toFixed(4)).join(', ')})`;
@@ -52,6 +67,19 @@ const list = (v: number[]) => `vec3(${v.map(n => n.toFixed(4)).join(', ')})`;
 export const exposureGLSL = (e: Exposure) => /* glsl */ `
 const float CONTRAST = ${e.contrast.toFixed(4)}, CLEAREST = ${e.clearest.toFixed(4)}, PURITY = ${e.purity.toFixed(4)};
 const vec3 MISSED = ${list(e.shadow)}, CAST = ${list(e.cast)}, FOG = ${list(e.fog)};
+
+// Highlights lie further apart in the scene than in a digital photo of it.
+vec3 sceneLight(vec3 c) {
+    float most = max(c.r, max(c.g, c.b));
+    return ${e.squeezed > 0 ? `c * -log(1.0 - ${(1 - Math.exp(-e.squeezed)).toFixed(6)} * most) / (${e.squeezed.toFixed(4)} * max(most, 1e-4))` : 'c'};
+}
+
+// The share of clear film, after the negative has been reversed. Density follows the logarithm of the light in an
+// S-shaped curve: black silver in the shadows, then a steep climb, then clear film that can't get any clearer.
+float develop(float x) {
+    x = pow(x, CONTRAST);
+    ${e.densest > 0 ? `return pow(10.0, -${e.densest.toFixed(4)} / (1.0 + pow(max(x, 1e-5) / ${e.half.toFixed(4)}, 1.25)) + ${(e.densest / (1 + (1 / e.half) ** 1.25)).toFixed(6)});` : 'return x;'}
+}
 
 // The photo's colours as they reach the plate.
 vec3 toneScene(vec3 c) {
