@@ -4,7 +4,7 @@ import type {Kind} from './things';
 // First somebody has dinner. Then everybody leaves. Only what they left is ever drawn.
 
 /** What kind of evening it was. It decides almost everything else. */
-type Occasion = 'supper' | 'birthday' | 'argument' | 'cards' | 'date' | 'alone' | 'moving';
+export type Occasion = 'supper' | 'birthday' | 'argument' | 'cards' | 'date' | 'alone' | 'moving';
 type Colour = [number, number, number];
 export interface Thing {
     kind: Kind;
@@ -69,6 +69,9 @@ const CLOTHS: {pattern: number; c: Colour[]; napkin: Colour[]; plate: Colour[]}[
     {pattern: 0, c: colours('#8a5a30', '#d2a066'), napkin: colours('#5f7d86', '#ebe1cc'), plate: colours('#dcd8cc', '#a34b2d')},
 ];
 
+/** What's under the cloth. */
+const BARE = colours('#5b3218', '#a56a38');
+
 const FLOORS = [
     {tiles: 0, c: colours('#4a2c18', '#8a5a34')},
     {tiles: 0, c: colours('#5d4a3a', '#957a5e')},
@@ -84,20 +87,48 @@ const CARDBOARD = colours('#a57c50', '#c9ae84');
 const MENUS = ['fish', 'mussels', 'pasta', 'chicken'] as const;
 const SAUCE = {fish: hex('#a89a4e'), mussels: hex('#c49a4e'), pasta: hex('#a8301a'), chicken: hex('#7a4420')};
 
-export function haveDinner(random: Random): Evening {
+/** What stays the same from one evening to the next, for as long as they live here. */
+export interface Home {
+    cloth: (typeof CLOTHS)[number];
+    floor: (typeof FLOORS)[number];
+    chairs: Colour[];
+    isRound: boolean;
+    hasRush: boolean;
+    fur: Colour[];
+    plateStyle: number;
+}
+export function makeHome(random: Random, isWooden = false): Home {
+    return {
+        cloth: random.pick(CLOTHS),
+        floor: isWooden ? FLOORS[random.integer(0, 1)] : random.pick(FLOORS),
+        chairs: random.pick([colours('#3b2415', '#6d4526', '#8c9a80'), colours('#7a532e', '#b98a55', '#c8b48c'), colours('#23201d', '#3f3934', '#8c5443'), colours('#5f7468', '#8ca294', '#d9ceb4')]),
+        isRound: random.chance(0.35),
+        hasRush: random.chance(0.5),
+        fur: random.pick([colours('#a8703a', '#6b3d1c', '#e6d3b4'), colours('#77716a', '#3b3734', '#d8d2c6'), colours('#2a2725', '#171514', '#2f2b29')]),
+        plateStyle: random.integer(0, 3),
+    };
+}
+
+/** What was decided before anybody sat down. */
+export interface Plan {
+    occasion: Occasion;
+    count: number;
+    home: Home;
+    cat: boolean;
+    child: boolean;
+    absent: boolean;
+}
+
+export function haveDinner(random: Random, {occasion, count, home, ...plan}: Plan): Evening {
     const things: Thing[] = [];
     const flames: Flame[] = [];
     const luck = random.fork('luck');
     const room = random.fork('room');
     const people = random.fork('people');
-    const occasion = random.fork('occasion').selection.weightedPick<Occasion>([
-        {value: 'supper', weight: 42}, {value: 'birthday', weight: 12}, {value: 'argument', weight: 11}, {value: 'cards', weight: 11},
-        {value: 'date', weight: 9}, {value: 'moving', weight: 9}, {value: 'alone', weight: 6},
-    ]);
     const isMeal = occasion !== 'cards' && occasion !== 'moving';
+    const {floor, plateStyle} = home;
     // Nobody unpacks a tablecloth on the first night.
-    const {pattern, c: cloth, napkin, plate} = room.pick(occasion === 'moving' ? CLOTHS.filter(({pattern}) => pattern === 0) : CLOTHS);
-    const floor = occasion === 'moving' ? FLOORS[room.integer(0, 1)] : room.pick(FLOORS);
+    const {pattern, c: cloth, napkin, plate} = occasion === 'moving' ? {...home.cloth, pattern: 0, c: BARE} : home.cloth;
     const menu = room.pick(MENUS);
     const sauce = SAUCE[menu];
 
@@ -109,10 +140,7 @@ export function haveDinner(random: Random): Evening {
 
     // Who was invited, and how it went.
     const isGroup = occasion !== 'date' && occasion !== 'moving' && occasion !== 'alone';
-    const round = isGroup && room.chance(occasion === 'cards' ? 0.55 : 0.3);
-    const count = occasion === 'alone' ? 1 : !isGroup ? 2 : round ? people.integer(3, 5) : occasion === 'cards' ? 4 : people.selection.weightedPick([
-        {value: 2, weight: occasion === 'birthday' ? 0 : 2}, {value: 4, weight: 4}, {value: 5, weight: 3}, {value: 6, weight: 4}, {value: 7, weight: 2},
-    ]);
+    const round = home.isRound;
     const guests: Guest[] = Array.from({length: count}, () => ({
         who: 'guest',
         left: people.chance(0.14),
@@ -126,13 +154,14 @@ export function haveDinner(random: Random): Evening {
         leans: 0,
     }));
     const order = people.selection.shuffle(guests.map((_, i) => i));
-    const isMissing = occasion === 'supper' ? 0.6 : occasion === 'birthday' ? 0.45 : 0;
-    if (count > 1 && people.chance(isMissing)) {
+    // With two of them, it's always the same chair that ends up empty.
+    if (count === 2) order.sort();
+    if (plan.absent) {
         Object.assign(guests[order[0]], {who: 'absent', lipstick: false, level: 0});
         // Waiting for somebody is thirsty work.
         if (count === 2) Object.assign(guests[order[1]], {drink: 'wine', level: 0, finished: false});
     }
-    if (isMeal && count > 3 && people.chance(0.55)) Object.assign(guests[order[1]], {who: 'child', drink: 'juice', level: people.uniform(0.2, 0.7), messy: 1, lipstick: false, finished: false});
+    if (plan.child) Object.assign(guests[order[1]], {who: 'child', drink: 'juice', level: people.uniform(0.2, 0.7), messy: 1, lipstick: false, finished: false});
     if (occasion === 'argument') {
         // Dinner stopped where it was.
         for (const guest of guests) Object.assign(guest, {finished: false, level: guest.who === 'child' ? guest.level : people.uniform(0.3, 0.85)});
@@ -144,11 +173,12 @@ export function haveDinner(random: Random): Evening {
     if (adults.length && people.chance(0.45)) guests[people.pick(adults)].coat = true;
 
     // The table, and where everybody sat. Each seat knows which way is towards the middle.
-    const table: [number, number] = round ? [0.52 + count * 0.035, 0.52 + count * 0.035] : [count === 1 ? 0.52 : count === 2 ? 0.62 : count <= 4 ? 0.8 : count === 5 ? 0.92 : 1.05, 0.5];
+    const table: [number, number] = round ? [0.5 + count * 0.04, 0.5 + count * 0.04] : [count === 1 ? 0.52 : count === 2 ? 0.62 : count <= 4 ? 0.8 : count === 5 ? 0.92 : 1.05, 0.5];
     const seats: {x: number; y: number; turn: number}[] = [];
     if (occasion === 'date') {
         // On two sides of a corner, not across from each other.
-        seats.push({x: 0.12, y: -table[1], turn: 0}, {x: table[0], y: 0.06, turn: Math.PI / 2});
+        if (round) for (const t of [-1.45, -0.1]) seats.push({x: Math.cos(t) * table[0], y: Math.sin(t) * table[0], turn: t + Math.PI / 2});
+        else seats.push({x: 0.12, y: -table[1], turn: 0}, {x: table[0], y: 0.06, turn: Math.PI / 2});
     } else if (round) {
         for (let i = 0; i < count; i++) {
             const t = ((i + 0.25) / count) * Math.PI * 2;
@@ -182,8 +212,8 @@ export function haveDinner(random: Random): Evening {
     add('floor', 0, 0, 4, {base: -0.74, a: [floor.tiles], c: floor.c});
 
     // Chairs go under the table, so they're drawn before it.
-    const oak = room.pick([colours('#3b2415', '#6d4526', '#8c9a80'), colours('#7a532e', '#b98a55', '#c8b48c'), colours('#23201d', '#3f3934', '#8c5443'), colours('#5f7468', '#8ca294', '#d9ceb4')]);
-    const rush = room.chance(0.5) ? 1 : 0;
+    const oak = home.chairs;
+    const rush = home.hasRush ? 1 : 0;
     const place = (seat: {x: number; y: number; turn: number}, x: number, y: number) => {
         const [c, s] = [Math.cos(seat.turn), Math.sin(seat.turn)];
         return {x: seat.x + x * c - y * s, y: seat.y + x * s + y * c};
@@ -219,12 +249,11 @@ export function haveDinner(random: Random): Evening {
             add('carton', side * (table[0] + x), corner * (table[1] + y - 0.25), [luck.uniform(0.17, 0.25), luck.uniform(0.15, 0.2)], {turn: luck.jitter(0, 0.35), base: -0.74, a: [luck.uniform(0.25, 0.5), 0], c: CARDBOARD});
         }
     }
-    if (room.chance(occasion === 'alone' || occasion === 'moving' ? 0.6 : 0.3)) {
-        const fur = room.pick([colours('#a8703a', '#6b3d1c', '#e6d3b4'), colours('#77716a', '#3b3734', '#d8d2c6'), colours('#2a2725', '#171514', '#2f2b29')]);
+    if (plan.cat) {
         // In the warmest seat, or a box if there is one.
         const at = occasion === 'moving' ? {x: corner * -(table[0] + 0.3), y: corner * 0.05} : (warm ?? {x: corner * (table[0] + 0.17), y: room.pick([-1, 1]) * (table[1] + 0.12)});
         if (occasion === 'moving') add('carton', at.x, at.y, [0.24, 0.23], {turn: luck.jitter(0, 0.3), base: -0.74, a: [0.2, 1], c: CARDBOARD});
-        add('cat', at.x, at.y, 0.15, {base: warm ? -0.28 : occasion === 'moving' ? -0.71 : -0.74, turn: room.uniform(6.28), c: fur});
+        add('cat', at.x, at.y, 0.15, {base: warm ? -0.28 : occasion === 'moving' ? -0.71 : -0.74, turn: room.uniform(6.28), c: home.fur});
     }
 
     add('table', 0, 0, [table[0] + 0.06, table[1] + 0.06], {base: 0, a: [round ? 1 : 0, table[0], table[1], pattern], c: cloth});
@@ -286,7 +315,6 @@ export function haveDinner(random: Random): Evening {
 
     const stains: Thing[] = [];
     const napkinColour = (i: number) => (i % 2 && pattern === 0 ? [napkin[1], napkin[0], sauce] : [napkin[0], napkin[1], sauce]);
-    const plateStyle = room.integer(0, 3);
 
     seats.forEach((seat, i) => {
         const guest = guests[i];
@@ -319,7 +347,7 @@ export function haveDinner(random: Random): Evening {
                 const left = guest.finished ? 1 : 2;
                 if (menu === 'fish' && !isChild) {
                     const at = on(luck.jitter(0, 0.012), 0.022);
-                    add('fishbone', at.x, at.y, [0.088, 0.04], {turn: seat.turn + luck.jitter(guest.left ? Math.PI : 0, 0.3), base: 0.007, c: colours('#e8dcc4', '#7d8385')});
+                    add('fishbone', at.x, at.y, [0.088, 0.04], {turn: seat.turn + luck.jitter(guest.left ? Math.PI : 0, 0.3), base: 0.007, c: colours('#c9b693', '#6f7678')});
                 }
                 if (menu === 'mussels' && !isChild) {
                     for (let n = luck.integer(7, 13); n > 0; n--) {

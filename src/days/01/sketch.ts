@@ -1,10 +1,12 @@
 import {defineSketch} from '../../lib/sketch';
-import {haveDinner} from './evening';
+import {haveDinner, type Evening} from './evening';
 import {makeLight} from './light';
 import {makeScene, type Relief, type View} from './scene';
+import {makeYears} from './years';
 
-/** Seconds from the last of the candles to full morning. */
-const NIGHT = 80;
+/** Seconds from one dinner to the next, and how much of that is spent opening and closing your eyes. */
+const NIGHT = 56;
+const BLINK = 0.022;
 /** How much closer a tap brings you, and how long it takes to lean in. */
 const CLOSER = {zoom: 2.7, seconds: 1.1};
 
@@ -20,10 +22,10 @@ export default defineSketch({
         if (!gl || !(gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('This piece needs WebGL 2 with float textures.');
         gl.bindVertexArray(gl.createVertexArray());
 
-        const evening = haveDinner(random);
-        const scene = makeScene(gl, evening.things);
+        const years = makeYears(random.fork('years'));
+        const scene = makeScene(gl);
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const light = makeLight(gl, evening, random.fork('window').pick([-1, 1]), still);
+        const light = makeLight(gl, random.fork('window').pick([-1, 1]), still);
         const inputs = engine.inputsHandler;
 
         let wide: Relief | undefined;
@@ -31,10 +33,36 @@ export default defineSketch({
         /** How far in we're leaning, from 0 to 1, and where to. */
         let lean = 0;
         let isLeaning = false;
-        // Add ?night=0.9 to the address to start at another hour.
-        let night = Number(new URLSearchParams(location.search).get('night') ?? (still ? 1 : 0));
+        /** Which evening it is, and how late. Add ?evening=4&night=0.9 to the address to start at another one. */
+        const start = new URLSearchParams(location.search);
+        let time = Number(start.get('evening') ?? 0) + Math.min(0.97, Number(start.get('night') ?? (still ? 0.97 : 0)));
+        let evening: Evening;
+        let upcoming: Evening | undefined;
+        let rest = 0;
+        let number = -1;
         let seconds = 0;
         let drawn = '';
+
+        /** Room for the chairs on every side. */
+        const frame = ({width, height}: {width: number; height: number}) => {
+            const [long, short] = [evening.table[0] * 2 + 0.76, evening.table[1] * 2 + 0.76];
+            const metres = Math.max(long / Math.max(width, height), short / Math.min(width, height));
+            wide = scene.draw(evening.things, {width, height, metres, tall: height > width, x: 0, y: 0}, wide);
+            drawn = '';
+        };
+        const dinner = (number: number) => haveDinner(random.fork(`evening ${number}`), years(number));
+        /** Behind closed eyes, the table is laid again. */
+        const visit = (next: number) => {
+            number = next;
+            evening = dinner(number);
+            upcoming = undefined;
+            isLeaning = false;
+            lean = 0;
+            near?.textures.forEach(texture => gl.deleteTexture(texture));
+            near = undefined;
+            if (wide) frame(wide.view);
+        };
+        visit(Math.floor(time));
 
         const camera = (): View => {
             const view = wide!.view;
@@ -46,14 +74,14 @@ export default defineSketch({
             return {...view, metres, x: near.view.x * k, y: near.view.y * k};
         };
 
-        /** A drag moves the night along. A tap leans in, and another leans back. */
-        let press: {id: number; x: number; y: number; night: number; isDrag: boolean} | undefined;
+        /** A drag moves the night along, and on into the next one. A tap leans in, and another leans back. */
+        let press: {id: number; x: number; y: number; time: number; isDrag: boolean} | undefined;
         const slack = 8 * (devicePixelRatio || 1);
-        inputs.bind({input: 'pointerdown', command: {execute: pointer => void (press ??= {id: pointer!.id, x: pointer!.x, y: pointer!.y, night, isDrag: false})}});
+        inputs.bind({input: 'pointerdown', command: {execute: pointer => void (press ??= {id: pointer!.id, x: pointer!.x, y: pointer!.y, time, isDrag: false})}});
         /** The whole width is the whole night. */
         const drag = ({x, y}: {x: number; y: number}) => {
             if (Math.hypot(x - press!.x, y - press!.y) > slack) press!.isDrag = true;
-            if (press!.isDrag) night = Math.min(1, Math.max(0, press!.night + (x - press!.x) / wide!.view.width));
+            if (press!.isDrag) time = Math.max(0, press!.time + (x - press!.x) / wide!.view.width);
         };
         inputs.bind({input: 'pointercancel', command: {execute: () => (press = undefined)}});
         inputs.bind({
@@ -76,36 +104,41 @@ export default defineSketch({
                     const [lx, ly] = [limit(sx, width), limit(sy, height)];
                     const spot = tall ? {x: ly, y: -lx} : {x: lx, y: ly};
                     // The room is drawn again, once, at the size it will be seen.
-                    near = scene.draw({...wide.view, ...spot, metres: wide.view.metres / CLOSER.zoom}, near);
+                    near = scene.draw(evening.things, {...wide.view, ...spot, metres: wide.view.metres / CLOSER.zoom}, near);
                 },
             },
         });
 
         engine.entityManager.register({
             resize({width, height}) {
-                // Room for the chairs on every side.
-                const [long, short] = [evening.table[0] * 2 + 0.76, evening.table[1] * 2 + 0.76];
-                const metres = Math.max(long / Math.max(width, height), short / Math.min(width, height));
-                wide = scene.draw({width, height, metres, tall: height > width, x: 0, y: 0}, wide);
-                if (near) near = scene.draw({...wide.view, x: near.view.x, y: near.view.y, metres: metres / CLOSER.zoom}, near);
-                drawn = '';
+                frame({width, height});
+                if (near) near = scene.draw(evening.things, {...wide!.view, x: near.view.x, y: near.view.y, metres: wide!.view.metres / CLOSER.zoom}, near);
             },
             update({deltaTime}) {
-                const step = deltaTime / 1000;
+                const step = Math.min(0.1, deltaTime / 1000);
                 const pointer = press && inputs.pointers.find(({id}) => id === press!.id);
                 if (pointer) drag(pointer);
-                if (!press?.isDrag && !still) night = Math.min(1, night + step / NIGHT);
+                // The morning waits for anyone still looking closely.
+                if (!press?.isDrag && !still) time = Math.max(time, isLeaning || lean > 0 ? Math.min(number + 1 - BLINK * 2, time + step / NIGHT) : time + step / NIGHT);
+                if (Math.floor(time) !== number) visit(Math.floor(time));
                 if (!still) seconds += step;
+                // Get tomorrow's shaders ready one by one, so laying the table again doesn't take a noticeable pause.
+                if ((rest += step) > 0.4) {
+                    rest = 0;
+                    scene.prepare((upcoming ??= dinner(number + 1)).things, 1);
+                }
                 const goal = isLeaning ? 1 : 0;
                 lean = still ? goal : Math.min(1, Math.max(0, lean + Math.sign(goal - lean) * Math.min(step / CLOSER.seconds, Math.abs(goal - lean))));
                 canvas.style.cursor = isLeaning ? 'zoom-out' : 'zoom-in';
             },
             execute() {
                 // Thirty frames a second is plenty for candlelight and leaves.
-                const now = `${Math.floor(seconds * 30)} ${night} ${lean}`.replace(/ (\d\.\d{4})\d*/g, ' $1');
+                const now = `${Math.floor(seconds * 30)} ${time} ${lean}`.replace(/ (\d+\.\d{4})\d*/g, ' $1');
                 if (now === drawn) return;
                 drawn = now;
-                light.draw(camera(), wide!, lean > 0 ? near : undefined, night, seconds);
+                const late = time - number;
+                const eyes = Math.min(1, late / BLINK, (1 - late) / BLINK);
+                light.draw(camera(), wide!, lean > 0 ? near : undefined, evening, Math.min(1, late / (1 - BLINK * 4)), eyes, seconds);
             },
             destroy() {
                 scene.destroy();

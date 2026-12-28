@@ -58,15 +58,21 @@ export interface Relief {
  * Draws every object once into three textures: colour, shape (height, gloss, how solid it is) and slope.
  * After that the room is a relief map, and lighting it never touches the objects again.
  */
-export function makeScene(gl: WebGL2RenderingContext, things: Thing[]) {
-    const kinds = [...new Set(things.map(thing => thing.kind))];
-    const programs = new Map<Kind, ReturnType<typeof makeProgram>>(kinds.map(kind => [kind, makeProgram(gl, VERTEX, HEADER + THINGS[kind] + MAIN)]));
-    for (const [kind, program] of programs) program.check(kind);
+export function makeScene(gl: WebGL2RenderingContext) {
+    const programs = new Map<Kind, ReturnType<typeof makeProgram>>();
+    /** Gets the shaders ready for some things, a few at a time if asked. Only what somebody actually left out is ever compiled. */
+    function prepare(things: Thing[], limit = Infinity) {
+        const missing = [...new Set(things.map(thing => thing.kind))].filter(kind => !programs.has(kind)).slice(0, limit);
+        for (const kind of missing) programs.set(kind, makeProgram(gl, VERTEX, HEADER + THINGS[kind] + MAIN));
+        for (const kind of missing) programs.get(kind)!.check(kind);
+    }
 
     const buffer = gl.createFramebuffer();
 
     return {
-        draw(view: View, old?: Relief): Relief {
+        prepare,
+        draw(things: Thing[], view: View, old?: Relief): Relief {
+            prepare(things);
             old?.textures.forEach(texture => gl.deleteTexture(texture));
             const {width, height, metres, tall} = view;
             gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);

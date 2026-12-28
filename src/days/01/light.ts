@@ -67,6 +67,7 @@ uniform int poured;
 uniform vec4 glasses[8]; // x, y, radius, height
 uniform vec3 drinks[8];
 uniform vec3 cat; // Where it's asleep, and how far through a breath it is.
+uniform float eyes;
 uniform vec4 smoke[3]; // x, y, age from 0 to 1, how much
 
 // Four panes, seen as the patch of light they throw across the room.
@@ -159,7 +160,8 @@ void main() {
     light *= mix(1., .4 + 1.5 * smoothstep(.12, .4, tip) + .5 * smoothstep(-.2, -.5, tip), steel);
 
     vec3 c = colour * light + shine + glow + haze;
-    c *= 1.05;
+    // Between one evening and the next it's only dark.
+    c *= 1.05 * eyes * eyes;
     c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
     vec2 v = uv - .5; c *= 1. - dot(v, v) * .55;
     c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
@@ -188,13 +190,11 @@ function lightAt(night: number, side: number) {
     return {sky, beam: colour.map(value => value * strength), direction, leaves: isMoon ? 0.5 : 0.85, drift: along};
 }
 
-export function makeLight(gl: WebGL2RenderingContext, {flames, morning, things}: Evening, side: number, still: boolean) {
+export function makeLight(gl: WebGL2RenderingContext, side: number, still: boolean) {
     const light = makeProgram(gl, VERTEX, LIGHT);
     const reach = makeProgram(gl, VERTEX, REACH);
     light.check('light');
     reach.check('reach');
-    const glasses = things.filter(thing => thing.kind === 'glass').slice(0, 8);
-    const cat = things.find(thing => thing.kind === 'cat');
     const tint = (level: number, colour: number[]) => (level > 0.02 ? colour.map(value => 0.12 + value * 2.2) : [1, 1, 1]);
 
     const buffer = gl.createFramebuffer();
@@ -252,7 +252,9 @@ export function makeLight(gl: WebGL2RenderingContext, {flames, morning, things}:
     }
 
     return {
-        draw(camera: View, wide: Relief, near: Relief | undefined, night: number, seconds: number) {
+        draw(camera: View, wide: Relief, near: Relief | undefined, {flames, morning, things}: Evening, night: number, eyes: number, seconds: number) {
+            const glasses = things.filter(thing => thing.kind === 'glass').slice(0, 8);
+            const cat = things.find(thing => thing.kind === 'cat');
             const {sky, beam, direction, leaves, drift} = lightAt(night, side);
             // A flame leans, dips and then drowns in its own wax.
             const burning = flames.flatMap(({x, y, z, out}, i) => {
@@ -279,6 +281,7 @@ export function makeLight(gl: WebGL2RenderingContext, {flames, morning, things}:
             gl.activeTexture(gl.TEXTURE0);
             gl.uniform1i(at('reach'), 6);
             gl.uniform1f(at('time'), seconds);
+            gl.uniform1f(at('eyes'), eyes);
             gl.uniform1f(at('leaves'), leaves);
             gl.uniform3f(at('sky'), sky[0], sky[1], sky[2]);
             gl.uniform3f(at('beam'), beam[0], beam[1], beam[2]);
