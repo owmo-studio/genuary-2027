@@ -1,5 +1,6 @@
 import {defineSketch} from '../../lib/sketch';
-import sample from '../03/samples/depth_06.jpg?url';
+// Eileen Collins in 1998, by NASA/Robert Markowitz. Public domain: GPN-2000-001177 in Great Images in NASA.
+import sample from './astronaut.jpg?url';
 import {writePng} from '../03/png';
 import {makeGrains} from './grains';
 import {makePanel, type PanelState} from './panel';
@@ -194,6 +195,6 @@ export default defineSketch({
             },
         });
 
-        await expose('toolbox.jpg', await (await fetch(sample)).blob(), true);
+        await expose('astronaut.jpg', await (await fetch(sample)).blob(), true);
     },
 });
