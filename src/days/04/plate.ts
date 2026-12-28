@@ -26,6 +26,7 @@ struct Grain {
     float number;
     float thick;  // half its height
     vec3 absorbs; // per unit of length
+    vec3 spot;    // which point of a soft photo this grain records
     float clears; // share of the silver's light that this grain passes on
 };
 
@@ -66,6 +67,7 @@ Grain grainAt(vec2 p) {
     g.absorbs = -log(DYES[int(g.kind)]) / (2.0 * THICK) * (0.55 + 0.9 * random.z);
     // The silver didn't develop evenly either. Most grains come out bright, and some stay quite dark.
     float uneven = float(plateHash(h + 17u).x) / 4294967295.0;
+    g.spot = vec3(plateHash(h + 91u)) / 4294967295.0;
     // Neighbours also darken together a little, which is what makes the whole plate look grainy from further away.
     vec2 place = home * ${TILE}.0 + side;
     float drift = 0.6 * gritAt(place * 0.55 + 0.3) + 0.4 * gritAt(place * 0.23 + 40.7);
@@ -133,9 +135,8 @@ float silverAt(vec2 p, Grain g) {
     vec3 sensitivity = pow(DYES[int(g.kind)] / screenColour(), vec3(PURITY));
     int kind = int(g.kind);
     // A soft lens spreads each point of the photo over many grains, so each grain records a point somewhere close by.
-    vec2 spot = vec2(plateHash(uvec3(ivec3(ivec2(floor(p * 2.0)), 11) + 100000)).xy) / 4294967295.0;
-    float reach = gritCell(floor(p * 2.0) + 7000.0) < HALO ? 7.0 : 1.0;
-    uv += SOFTNESS * reach * sqrt(-2.0 * log(spot.x + 1e-6)) * vec2(cos(6.2832 * spot.y), sin(6.2832 * spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
+    float reach = g.spot.z < HALO ? 7.0 : 1.0;
+    uv += SOFTNESS * reach * sqrt(-2.0 * log(g.spot.x + 1e-6)) * vec2(cos(6.2832 * g.spot.y), sin(6.2832 * g.spot.y)) * vec2(PLATE.y / PLATE.x, 1.0);
     vec3 light = toneScene(textureLod(photo, uv, 0.0).rgb);
     float exposed = dot(light, sensitivity) / dot(vec3(1.0), sensitivity);
     exposed = clamp(CAST[kind] * (exposed - MISSED[kind]) / (1.0 - MISSED[kind]), 0.0, 1.0);
@@ -158,8 +159,9 @@ export const SHOW_GLSL = /* glsl */ `
 vec3 showLinear(vec3 c) {
     c = max(c, vec3(0.0));
     // Straight up to 0.7, then a soft shoulder that keeps the brightest grains from clipping.
-    vec3 over = max(c - 0.7, vec3(0.0));
-    c = min(c, vec3(0.7)) + 0.3 * over / (over + 0.3);
+    // All three channels shrink together, so a bright grain keeps its colour and never turns white.
+    float most = max(c.r, max(c.g, c.b)), over = max(most - 0.7, 0.0);
+    c *= (min(most, 0.7) + 0.3 * over / (over + 0.3)) / max(most, 1e-6);
     return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 `;
