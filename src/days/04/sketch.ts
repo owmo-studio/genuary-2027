@@ -10,6 +10,8 @@ import {shadePlate} from './shade';
 
 /** Samples per pixel. Each one looks at a different spot, and a pixel covers several grains. */
 const SAMPLES = 256;
+/** How long a new photo shows before the plate starts to cover it, in milliseconds. */
+const HOLD = 600;
 
 interface Lit {
     canvas: HTMLCanvasElement;
@@ -38,30 +40,35 @@ export default defineSketch({
         const ctx = canvas.getContext('2d')!;
         const grains = makeGrains();
         let photo: Photo | undefined;
-        /** The black and white plate, drawn at the size it has on screen. */
-        let silver: HTMLCanvasElement | undefined;
+        /** The photo as it was opened, which the plate fills in over. */
+        let original: ImageBitmap | undefined;
         let lit: Lit | undefined;
-        let isSaving = false;
+        let startAt = 0;
+        /** The plate being saved, which has to outlive a change of photo or DPI. */
+        let saving: Lit | undefined;
         let isSample = false;
-        let isStale = true;
+        let isBefore = false;
         let problem = '';
         let reading = 0;
 
         const release = () => {
-            if (lit) letGo(lit.canvas);
+            if (lit && lit !== saving) letGo(lit.canvas);
             lit = undefined;
         };
         const isDone = () => !!lit && lit.drawn === lit.squares && !lit.busy;
 
         const state = (): PanelState => {
-            if (problem) return {message: problem, isProblem: true, next: 'upload', canRender: !!photo, canExport: isDone()};
-            if (!photo) return {message: 'Opening the photo…', canRender: false, canExport: false};
-            if (isSaving) return {message: 'Saving the picture…', canRender: false, canExport: false};
-            if (lit && !isDone()) return {message: 'Rendering…', canRender: false, canExport: false, progress: lit.drawn / lit.squares};
+            const canCompare = isDone();
+            const canExport = canCompare && !saving;
+            const view = {canCompare, isBefore, canExport};
+            if (problem) return {...view, message: problem, isProblem: true, next: 'upload'};
+            if (!photo) return {...view, message: 'Opening the photo…'};
             const dpi = panel.dpi();
+            const next = isSample ? 'upload' : canExport ? 'export' : undefined;
+            if (lit && !canCompare) return {...view, next, message: `Rendering at ${dpi} dpi…`};
+            if (saving) return {...view, message: 'Saving the picture…'};
             const about = `${photo.size.join(' × ')} px, about ${inches(photo, dpi).map(side => Number(side.toFixed(1))).join(' × ')} in at ${dpi} dpi`;
-            if (!lit) return {message: `${isSample ? 'Sample photo, ' : ''}${about}${photo.isShrunk ? ' (made smaller to fit)' : ''}`, next: isSample ? 'upload' : 'render', canRender: true, canExport: false};
-            return {message: `Finished, ${about}`, next: 'export', canRender: true, canExport: true};
+            return {...view, next, message: `${isSample ? 'Sample photo, ' : ''}${about}${photo.isShrunk ? ' (made smaller to fit)' : ''}`};
         };
 
         const fail = (error: unknown) => {
@@ -69,26 +76,33 @@ export default defineSketch({
             problem = error instanceof Error && error.message.startsWith('This browser') ? error.message : 'That didn’t work on this computer. Try a smaller photo.';
         };
 
+        /** Drops any picture in progress and starts again with the current photo and DPI. */
+        const start = (hold = 0) => {
+            release();
+            if (!photo) return;
+            problem = '';
+            isBefore = false;
+            startAt = performance.now() + hold;
+            try {
+                const dpi = panel.dpi();
+                const {canvas: own, gl} = makeContext(...photo.size);
+                lit = {canvas: own, gl, dpi, drawn: 0, squares: 0, draw() {}};
+                Object.assign(lit, shadePlate(gl, grains, photo.image, wholePlate(photo, dpi), {samples: SAMPLES}));
+            } catch (error) {
+                release();
+                fail(error);
+            }
+        };
+
         const panel = makePanel({
             upload: file => void expose(file.name, file),
-            render() {
-                if (!photo) return;
-                problem = '';
-                release();
-                try {
-                    const dpi = panel.dpi();
-                    const {canvas: own, gl} = makeContext(...photo.size);
-                    lit = {canvas: own, gl, dpi, drawn: 0, ...shadePlate(gl, grains, photo.image, wholePlate(photo, dpi), {samples: SAMPLES})};
-                } catch (error) {
-                    fail(error);
-                }
+            // Only changes what's on screen. Saving always gives the finished plate.
+            compare() {
+                isBefore = !isBefore;
             },
             export: () => void save(),
             // A different size in inches has a different number of grains, so any picture is out of date.
-            dpi() {
-                release();
-                isStale = true;
-            },
+            dpi: () => start(),
         });
 
         async function expose(name: string, blob: Blob, sample = false) {
@@ -97,13 +111,12 @@ export default defineSketch({
                 const next = await readPhoto(name, blob);
                 if (turn !== reading) return next.image.close();
                 const image = throughLens(next.image, LENS);
-                next.image.close();
-                release();
                 photo?.image.close();
+                original?.close();
+                original = next.image;
                 photo = {...next, image};
                 isSample = sample;
-                problem = '';
-                isStale = true;
+                start(HOLD);
             } catch (error) {
                 if (turn !== reading) return;
                 if (error instanceof Error && error.message.startsWith('This browser')) fail(error);
@@ -112,9 +125,10 @@ export default defineSketch({
         }
 
         async function save() {
-            if (!lit || !photo || isSaving || !isDone()) return;
-            isSaving = true;
+            if (!lit || !photo || saving || !isDone()) return;
+            saving = lit;
             const {canvas: picture, dpi} = lit;
+            const name = photo.name.replace(/\.\w+$/, '');
             try {
                 const copy = document.createElement('canvas');
                 const rows = 256;
@@ -137,25 +151,28 @@ export default defineSketch({
                 });
                 const link = document.createElement('a');
                 link.href = URL.createObjectURL(file);
-                link.download = `autochrome_${photo.name.replace(/\.\w+$/, '')}_${dpi}dpi.png`;
+                link.download = `autochrome_${name}_${dpi}dpi.png`;
                 link.click();
                 setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
             } catch (error) {
                 fail(error);
             } finally {
-                isSaving = false;
+                if (saving !== lit) letGo(picture);
+                saving = undefined;
             }
         }
 
-        let last = '';
-        let resized = 0;
         engine.entityManager.register({
             execute({resolution: {width, height, devicePixelRatio: dpr}}) {
+                if (lit?.gl.isContextLost()) {
+                    release();
+                    fail(Error('The graphics card stopped.'));
+                }
                 if (lit?.busy && lit.gl.getSyncParameter(lit.busy, lit.gl.SYNC_STATUS) === lit.gl.SIGNALED) {
                     lit.gl.deleteSync(lit.busy);
                     lit.busy = undefined;
                 }
-                if (lit && !lit.busy && lit.drawn < lit.squares) {
+                if (lit && !lit.busy && lit.drawn < lit.squares && performance.now() >= startAt) {
                     lit.draw(lit.drawn++);
                     lit.busy = lit.gl.fenceSync(lit.gl.SYNC_GPU_COMMANDS_COMPLETE, 0) ?? undefined;
                     lit.gl.flush();
@@ -164,38 +181,27 @@ export default defineSketch({
 
                 ctx.fillStyle = '#0b0d0b';
                 ctx.fillRect(0, 0, width, height);
-                if (!photo) return;
+                if (!photo || !original) return;
                 const room = {w: width - 32 * dpr, h: height - (panel.height() + 40) * dpr};
                 const fit = Math.max(0, Math.min(room.w / photo.size[0], room.h / photo.size[1]));
                 const [w, h] = photo.size.map(side => Math.max(1, Math.round(side * fit)));
                 const [x, y] = [Math.round((width - w) / 2), Math.round((height - panel.height() * dpr - h) / 2)];
 
-                // Wait for a window that is being resized to settle before drawing the plate again.
-                const size = `${w}x${h}`;
-                if (size !== last) [last, resized] = [size, performance.now()];
-                if (isStale || (silver && (silver.width !== w || silver.height !== h) && performance.now() - resized > 150)) {
-                    isStale = false;
-                    try {
-                        if (silver) letGo(silver);
-                        const made = makeContext(w, h);
-                        const {squares, draw} = shadePlate(made.gl, grains, photo.image, wholePlate(photo, panel.dpi()), {samples: 256, plate: true});
-                        for (let i = 0; i < squares; i++) draw(i);
-                        silver = made.canvas;
-                    } catch (error) {
-                        silver = undefined;
-                        fail(error);
-                    }
-                }
                 ctx.imageSmoothingQuality = 'high';
-                // What isn't rendered yet is see-through, so the colour spreads over the silver plate.
-                if (silver) ctx.drawImage(silver, x, y, w, h);
-                if (lit) ctx.drawImage(lit.canvas, x, y, w, h);
+                // What isn't rendered yet is see-through, so the plate fills in over the original.
+                if (isBefore || !isDone()) {
+                    // It's stored upside down for the shader.
+                    ctx.setTransform(1, 0, 0, -1, 0, 2 * y + h);
+                    ctx.drawImage(original, x, y, w, h);
+                    ctx.resetTransform();
+                }
+                if (lit && !isBefore) ctx.drawImage(lit.canvas, x, y, w, h);
             },
             destroy() {
                 reading++;
                 release();
-                if (silver) letGo(silver);
                 photo?.image.close();
+                original?.close();
                 panel.destroy();
             },
         });

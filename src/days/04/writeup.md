@@ -4,13 +4,29 @@ algorithmic: false
 tag: tool
 ---
 
-The Autochrome went on sale in 1907. The Lumière brothers' invention was one of the first practical ways to take a colour photo, and it led the field for nearly 30 years. It's a black and white glass plate behind a layer of dyed potato starch, with about four million grains to the square inch. This tool puts your photo on one.
+In 1907, the Lumière brothers started selling the first practical way to take a colour photo. Their secret was potatoes. An Autochrome is a glass plate covered in millions of tiny grains of potato starch, dyed orange, green and violet. This tool turns your photo into one.
 
-![A portrait of an astronaut as a silver plate, then in colour, then so close that the tip of one star on the flag is made of coloured grains](./looks.jpg)
+![Four steps. A photographer points a wooden camera at a woman in a red dress. Red light gets through the orange grains to the silver, but not through the green or violet ones. The plate is developed into a black and white picture. Held up to a window, it shows the scene in colour](./graphics/how-it-worked.svg)
 
-*Eileen Collins, the first woman to command a Space Shuttle, photographed by Robert Markowitz for NASA. The right-hand picture is one point of a star on the flag.*
+1. **Take the photo** with an ordinary camera, and a special glass plate inside.
+2. **Filter the light.** Each grain only lets its own colour through to a thin layer of silver behind it.
+3. **Develop the plate.** The silver now holds a black and white picture. No colour is stored in it.
+4. **Hold it to the light.** Light shines through the silver and the same grains, and the colour comes back.
 
-**Upload** a photo to see it as a silver plate, **Render** it to shine a lamp through the grains, then **Export** the picture. The DPI sets how big the plate is, and so how much its grain shows. Your photo never leaves your browser.
+## the same thing, simulated
+
+![A portrait of an astronaut as a photo, as black and white silver, and in colour with light behind it. Below each is one tiny spot of the orange suit: plain orange, then a pattern of light and dark silver, then glowing orange grains among dark green and violet ones](./steps.jpg)
+
+*Eileen Collins, the first woman to command a Space Shuttle, photographed by Robert Markowitz for NASA. The bottom row is one tiny spot of the suit.*
+
+This isn't a colour filter on top of a photo. The tool copies the real thing in two steps:
+
+1. **Record.** Your photo is projected through the coloured grains onto a thin layer of silver on glass. The silver only keeps light and dark.
+2. **Reveal.** Simulated light shines back through that silver and the same grains, which colour it again.
+
+Look at the spot on the suit. The silver is clear behind the orange grains and dark behind the others, so mostly orange light gets out.
+
+**Upload** a photo and the plate fills in over it, block by block. **Before / After** switches between the two, and the arrow saves the finished picture. The DPI sets how big the plate is, and so how much its grain shows. Your photo never leaves your browser.
 
 This video from Technology Connections is what started it:
 
@@ -18,13 +34,13 @@ This video from Technology Connections is what started it:
 
 ## how it works
 
-It isn't a colour filter laid over a photo. The shader follows the real process: it records a black and white plate first, then finds the colour again by lighting it. The snippets are trimmed to the idea. The full versions are in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts), [`lens.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/lens.ts) and [`exposure.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/exposure.ts).
+The snippets are trimmed to the idea. The full versions are in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts), [`lens.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/lens.ts) and [`exposure.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/exposure.ts).
 
 ### 1. Send the light through twice
 
 ![Orange light passes an orange grain, partly passes a green one and is stopped by a violet one, which leaves clear, grey and black silver. A lamp behind that silver lights the same grains, and they mix back to orange](./graphics/through-twice.svg)
 
-Each speck of silver sits behind one grain, so it only records that grain's colour. When a lamp shines back through the plate, the same grain colours the light again. The silver has no colour in it at all, and neither does the first picture the tool shows you.
+Each speck of silver sits behind one grain, so it only records that grain's colour. Developing makes it clear where light got in and leaves it dark where none did. When a lamp shines back through, the same grain colours the light again.
 
 ```glsl
 Grain g = grainAt(p);
@@ -43,7 +59,7 @@ vec3 color = LAMP * silver * DYES[g.kind];
 
 ![One tile of grey circles, then the same tile three times in a row with different colours each time](./graphics/one-tile.svg)
 
-At 6 × 4 inches, the tool's plate has about 128 million grains. The shader stores the outlines of 4,096, in a tile that repeats without a seam. Everything else about a grain comes from scrambling its place on the plate into random numbers: its colour, its thickness, how much dye it took up and how dark it is. The shapes repeat, but the pattern you see doesn't.
+At 6 × 4 inches, the tool's plate has about 108 million grains. The shader stores the outlines of 4,096, in a tile that repeats without a seam. Everything else about a grain comes from scrambling its place on the plate into random numbers: its colour, its thickness, how much dye it took up and how dark it is. The shapes repeat, but the pattern you see doesn't.
 
 ```glsl
 vec2 tile = floor(p / 64.);
@@ -85,7 +101,7 @@ float silver = .01 + .94 * pow(10., -2.4 / (1. + seen / .057));
 
 The shader is on the left and the path tracer is on the right. The shader looks straight through each grain, which is a shortcut. To see what that misses, the same plate is also built as a solid object in [Path Marcher](https://github.com/owmo-studio/path-marcher), a path tracer: slightly cloudy grains set in black carbon, with the silver and a lamp behind them. It follows light as it bends, scatters and gets lost between grains.
 
-After tuning, the two are hard to tell apart: they match with a correlation of 0.996 in this close-up, where 1 would be identical. There's a reason. The Lumières [pressed their plates flat](https://resources.culturalheritage.org/pmgtopics/1993-volume-five/05_14_Lavedrine.html) so that the grains would scatter less light, and a grain that barely scatters is easy to fake. The tool uses the shader, because it takes seconds where the path tracer can take many minutes.
+After tuning, the two are hard to tell apart: they match with a correlation of 0.996 in this close-up, where 1 would be identical. (It was made before the grains were evened out a little.) There's a reason. The Lumières [pressed their plates flat](https://resources.culturalheritage.org/pmgtopics/1993-volume-five/05_14_Lavedrine.html) so that the grains would scatter less light, and a grain that barely scatters is easy to fake. The tool uses the shader, because it takes seconds where the path tracer can take many minutes.
 
 **Use it for** any fast effect that stands in for something physical. Build the slow version once, and tune the fast one to match.
 
@@ -93,8 +109,9 @@ After tuning, the two are hard to tell apart: they match with a correlation of 0
 
 | Part | Where it comes from |
 | --- | --- |
-| Grain size | Published: 10 to 15 micrometres, and about four million to the square inch. The tool's are 11 micrometres apart, or about five million, for a quieter picture |
+| Grain size | Published: 10 to 15 micrometres, and about four million to the square inch. The tool's are 12 micrometres apart, or about 4.5 million |
 | Fresh dye colours | Measured by others on an unfaded plate, and traced from their graph |
+| How evenly the grains let light through | More even than in microscope photos, for a smoother picture |
 | Grain shapes and dark gaps | Matched by eye to microscope photos of real plates |
 | Dye strength and lamp brightness | Chosen by eye, with the dyes a little denser than measured |
 | The mix of colours | Green is the most common, as it was on most of the real plates that Lavédrine and Gandolfo studied. The exact shares are a guess |

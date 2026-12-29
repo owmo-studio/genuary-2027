@@ -19,8 +19,8 @@ const vec3 SHARES = vec3(0.31, 0.42, 0.27);
 // Half the thickness of an average grain after pressing, and how round its rim stays.
 const float THICK = 0.17, RIM = 0.11;
 
-// How far the darkest grains fall below the rest, matched to a microscope photo at 50x.
-const float UNEVEN = 2.2, DARKER = 1.3;
+// How far the darkest grains fall below the rest. A microscope photo at 50x matches 2.2 and 1.3, which looks noisier.
+const float UNEVEN = 0.9, DARKER = 0.5;
 const float KEPT_RIM = 0.42, KEPT_MIDDLE = 0.70, KEPT_WIDTH = 0.08;
 
 // How far out from its middle a grain starts to fade, how uneven that outline is, and how strong its fine grit is.

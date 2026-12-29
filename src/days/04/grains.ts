@@ -1,12 +1,12 @@
 /**
  * The starch grains of the plate. One square of packed grains tiles the whole plate. Only the shapes repeat, every
  * TILE grains: the colour, thickness and dye of each grain come from its place on the plate, in plate.glsl.ts.
- * One unit is the average distance between grains, 11 micrometres at 2,309 grains per inch.
- * Real plates had about 2,000 per inch. These sit a little closer, which makes a quieter picture.
+ * One unit is the average distance between grains, 12 micrometres at 2,117 grains per inch.
+ * Real plates had about 2,000 per inch.
  */
 
 export const TILE = 64;
-export const GRAINS_PER_INCH = 2309;
+export const GRAINS_PER_INCH = 2117;
 const TEXELS = 32;
 
 export interface Grains {
