@@ -16,7 +16,7 @@ The silver only records light and dark. The colour comes from the grains, and it
 
 ## how the tool does it
 
-This tool is a shader that mimics the process. Upload a photo and it renders by itself, without your photo leaving your browser. The DPI sets how big the plate is, and so how much its grain shows.
+This tool is a shader that mimics the process. Load a photo and it renders by itself, without your photo leaving your browser. The DPI sets how big the plate is, and so how much its grain shows.
 
 ![A portrait of an astronaut as a photo, as black and white silver, and in colour with light behind it. Below each is one tiny spot of the orange suit: plain orange, then a pattern of light and dark silver, then glowing orange grains among dark green and violet ones](./steps.jpg)
 

@@ -6,7 +6,7 @@ const HTML = `
 <div class="panel">
     <p id="message" role="status"></p>
     <div class="steps">
-        <label class="step" id="upload"><span>Upload</span><input id="file" type="file" accept="image/*" aria-label="Upload a photo"></label>
+        <label class="step" id="upload"><span>Load Photo</span><input id="file" type="file" accept="image/*" aria-label="Load Photo"></label>
         <select id="dpi" aria-label="Resolution">${RESOLUTIONS.map(dpi => `<option value="${dpi}"${dpi === 300 ? ' selected' : ''}>${dpi} dpi</option>`).join('')}</select>
         <button class="step" id="compare" type="button" aria-label="Show the original photo" aria-pressed="false"><span>Before</span><span>After</span></button>
         <button class="step icon" id="export" type="button" aria-label="Save the picture" title="Save the picture"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11" /></svg></button>
