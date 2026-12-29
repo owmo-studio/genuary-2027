@@ -8,12 +8,7 @@ In 1907, the Lumière brothers started selling the first practical way to take a
 
 ![Four steps, each with a slice through the same plate: glass, then an orange, a green and a violet grain, then silver. Coloured grains are sprinkled onto glass. A photographer points a camera at a woman in a red dress, and red light only gets through the orange grain. The plate is developed, and the silver turns clear behind the orange grain and dark behind the others. Held up to a window, only the orange grain lights up, and the picture is in colour](./graphics/how-it-worked.svg)
 
-1. **Make the plate.** Dyed grains of potato starch go onto glass, with a layer of silver over them.
-2. **Take the photo.** Light passes through the grains, and the silver records how much got through each one.
-3. **Develop the plate.** The silver becomes a black and white picture. The grains stay where they are.
-4. **Hold it to the light.** Light passes through the silver and the same grains, and the colour appears.
-
-It has to be the exact same grains. They record the photo, and they bring its colour back. Every plate has its own random pattern, so no other plate's grains would fit.
+The silver only records light and dark. The colour comes from the grains, and it has to be the exact same ones: they filter the light going in, then colour it again on the way out.
 
 ## the same thing, simulated
 
@@ -21,14 +16,9 @@ It has to be the exact same grains. They record the photo, and they bring its co
 
 *Eileen Collins, the first woman to command a Space Shuttle, photographed by Robert Markowitz for NASA. The bottom row is one tiny spot of the suit.*
 
-This isn't a colour filter on top of a photo. The tool copies the real thing in two steps:
+The tool does the same. It projects your photo through the grains onto a layer of silver, then shines simulated light back through both. On the orange suit, the silver is clear behind the orange grains and dark behind the rest.
 
-1. **Record.** Your photo is projected through the coloured grains onto a thin layer of silver on glass. The silver only keeps light and dark.
-2. **Reveal.** Simulated light shines back through that silver and the exact same grains, which colour it again.
-
-Look at the spot on the suit. The silver is clear behind the orange grains and dark behind the others, so mostly orange light gets out.
-
-**Upload** a photo and the plate fills in over it, block by block. **Before / After** switches between the two, and the arrow saves the finished picture. The DPI sets how big the plate is, and so how much its grain shows. Your photo never leaves your browser.
+**Upload** a photo and it renders by itself. The DPI sets how big the plate is, and so how much its grain shows. Your photo never leaves your browser.
 
 This video from Technology Connections is what started it:
 
@@ -42,7 +32,7 @@ The snippets are trimmed to the idea. The full versions are in [`plate.ts`](http
 
 ![Orange light passes an orange grain, partly passes a green one and is stopped by a violet one, which leaves clear, grey and black silver. A lamp behind that silver lights the same grains, and they mix back to orange](./graphics/through-twice.svg)
 
-Each speck of silver sits behind one grain, so it only records that grain's colour. Developing makes it clear where light got in and leaves it dark where none did. When a lamp shines back through, the same grain colours the light again.
+Each speck of silver sits behind one grain. It ends up clear where light got through and dark where it didn't, so a lamp behind it lights the right grains.
 
 ```glsl
 Grain g = grainAt(p);
@@ -61,7 +51,7 @@ vec3 color = LAMP * silver * DYES[g.kind];
 
 ![One tile of grey circles, then the same tile three times in a row with different colours each time](./graphics/one-tile.svg)
 
-At 6 × 4 inches, the tool's plate has about 108 million grains. The shader stores the outlines of 4,096, in a tile that repeats without a seam. Everything else about a grain comes from scrambling its place on the plate into random numbers: its colour, its thickness, how much dye it took up and how dark it is. The shapes repeat, but the pattern you see doesn't.
+A 6 × 4 inch plate has about 108 million grains. The shader stores the outlines of 4,096, in a tile that repeats without a seam. A grain's colour, thickness and dye come from its place on the plate, so the shapes repeat but the pattern doesn't.
 
 ```glsl
 vec2 tile = floor(p / 64.);
@@ -81,9 +71,7 @@ Each pixel then averages 256 spots, so a full picture settles into soft colour i
 
 ![The portrait with only the grains, then with the old camera too: softer, a little darker in the corners and slightly rose](./camera.jpg)
 
-With only the grains, on the left, the picture still looks modern. A digital photo is too clean. So before the grains see it, the photo goes through an old lens, which softens the edges, darkens the corners and lets bright areas glow. Then the silver records it on a curve that never quite reaches black or white.
-
-Old plates also tend to lean towards one colour, in the lights and darks alike. Here the green and violet grains record a little less than the orange ones, which turns everything slightly rose.
+With only the grains, on the left, the picture still looks modern. So the photo first goes through an old lens, which softens it, darkens the corners and lets bright areas glow. The silver then never quite reaches black or white, and the green and violet grains record a little less, which turns everything slightly rose.
 
 ```glsl
 // The lens: a sharp picture, with a little of a very blurred one.
@@ -101,9 +89,9 @@ float silver = .01 + .94 * pow(10., -2.4 / (1. + seen / .057));
 
 ![The same grains drawn by the shader and by a path tracer, side by side](./check.jpg)
 
-The shader is on the left and the path tracer is on the right. The shader looks straight through each grain, which is a shortcut. To see what that misses, the same plate is also built as a solid object in [Path Marcher](https://github.com/owmo-studio/path-marcher), a path tracer: slightly cloudy grains set in black carbon, with the silver and a lamp behind them. It follows light as it bends, scatters and gets lost between grains.
+The shader, on the left, takes a shortcut: it looks straight through each grain. On the right, [Path Marcher](https://github.com/owmo-studio/path-marcher) follows the light as it bends and scatters through the same plate, built as a solid object.
 
-After tuning, the two are hard to tell apart: they match with a correlation of 0.996 in this close-up, where 1 would be identical. (It was made before the grains were evened out a little.) There's a reason. The Lumières [pressed their plates flat](https://resources.culturalheritage.org/pmgtopics/1993-volume-five/05_14_Lavedrine.html) so that the grains would scatter less light, and a grain that barely scatters is easy to fake. The tool uses the shader, because it takes seconds where the path tracer can take many minutes.
+After tuning, they match with a correlation of 0.996, where 1 would be identical. (This was made before the grains were evened out a little.) The Lumières [pressed their plates flat](https://resources.culturalheritage.org/pmgtopics/1993-volume-five/05_14_Lavedrine.html) so the grains would scatter less light, which also makes them easy to fake. The tool uses the shader, because it takes seconds instead of minutes.
 
 **Use it for** any fast effect that stands in for something physical. Build the slow version once, and tune the fast one to match.
 
