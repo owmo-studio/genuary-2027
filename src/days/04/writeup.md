@@ -22,28 +22,63 @@ This tool is a shader that mimics the process. Load a photo and it renders by it
 
 *Eileen Collins, the first woman to command a Space Shuttle, photographed by Robert Markowitz for NASA. The bottom row is one tiny spot of the suit.*
 
-### 1. Take the photo with an old camera
+### 1. Make the potato layer
 
-The photo is softened a little, darkened in the corners and turned slightly rose, to look like it came through an old lens. How much was judged by eye.
+![The same small patch of the plate four times. Overlapping circles, then the same circles side by side, then pressed into rounded shapes with flat sides, then dyed orange, green and violet with black between them](./layer.jpg)
 
-### 2. Record it on the silver
+It starts with 4,096 circles, scattered at random and sized like real grains. Any that overlap push each other apart, 90 times over, until they lie side by side. Then they're pressed: each one spreads and goes a little lumpy, and where two meet, the edge between them turns flat. What's left between them is black, like the carbon on a real plate.
 
-The light goes through a layer of random orange, green and violet grains. For each grain, the shader keeps one number: how much light got through.
+![One tile of grey circles, then the same tile three times in a row with different colours each time](./graphics/one-tile.svg)
 
-```glsl
-Grain g = grainAt(p);
-float silver = dot(photoAt(p), SEES[g.kind]);
-```
-
-### 3. Shine a light through it
-
-A simulated lamp shines through that silver and the same grains. Each pixel blends many of them together, just as your eye would, and the colour comes back.
+A 6 × 4 inch plate has about 108 million grains, far too many to store. So those 4,096 are one tile, repeated across the plate. The colour isn't part of the tile. It comes from a hash, which turns the tile's position and the grain's number into a random value that's the same every time. The shapes repeat, but the pattern doesn't.
 
 ```glsl
-vec3 color = LAMP * silver * DYES[g.kind];
+float random = hash(tile, number);
+int kind = random < 0.31 ? ORANGE : random < 0.73 ? GREEN : VIOLET;
 ```
 
-The full shader is in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts).
+The same trick makes some grains thicker, darker or more deeply dyed than others.
+
+### 2. Take the photo with an old camera
+
+![The portrait with only the grains, then with the old camera too: softer, a little darker in the corners and slightly rose](./camera.jpg)
+
+With only the grains, on the left, a digital photo still looks modern. So it first goes through an old lens, which softens it, darkens the corners and lets bright areas glow. Old plates often lean towards one colour too, so this one turns slightly rose. How much of each was judged by eye.
+
+### 3. Record it on the silver
+
+![The orange of the suit reaching three grains. 39% gets through the orange grain, 6% through the green and 3% through the violet. The silver behind them ends up 38%, 4% and 2% clear, so with a lamp behind it only the orange grain glows](./graphics/one-grain.svg)
+
+Each grain only lets through its own part of the light. On the orange suit, the orange grain passes 39% of what it would for pure white, and the green and violet ones hardly any. That one number is all the silver gets, so it holds no colour at all.
+
+```glsl
+float light = dot(photo, SEES[kind]);
+float clear = develop(light);
+```
+
+`develop` turns the light into silver along an S-shaped curve, the way film does: dark stays black, bright goes clear, and it changes fastest in between. The silver also gets fine specks, because film has no smooth grey.
+
+![The same tiny spot of the orange suit twice. On the left are orange, green and violet grains. On the right is the silver behind them, light behind the orange grains and dark behind the rest](./record.jpg)
+
+### 4. Shine a light through it
+
+![On the left, one pixel drawn huge, with about 50 grains in it and 256 white dots spread evenly over them. On the right, that pixel as one flat brown-orange square among its neighbours](./pixel.jpg)
+
+The lamp shines through the silver, then through the same grain, which colours it again. At 300 dpi, one pixel covers about 50 grains. So the shader checks 256 spots spread across each pixel, works out the grain, silver and light at each one, and averages them. That does the job of your eye, which can't see single grains either.
+
+```glsl
+for (int i = 0; i < 256; i++) {
+    Grain g = grainAt(spot(i));
+    sum += LAMP * silverAt(spot(i), g) * throughGrain(spot(i), g);
+}
+color = sum / 256.0;
+```
+
+![Zooming out from glowing orange grains among dark green and violet ones, to a speckled orange, to the edge of a patch on the suit, to the whole portrait](./zoom.jpg)
+
+Zoom out, and the dots blend into the orange of the suit. That's pointillism, with millions of dots.
+
+The grain shapes are made in [`grains.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/grains.ts), and the rest is in [`plate.ts`](https://github.com/owmo-studio/genuary-2027/blob/main/src/days/04/plate.ts).
 
 ## references
 
