@@ -6,12 +6,14 @@ tag: tool
 
 In 1907, the Lumière brothers started selling the first practical way to take a colour photo. Their secret was potatoes. An Autochrome is a glass plate covered in millions of tiny grains of potato starch, dyed orange, green and violet. This tool turns your photo into one.
 
-![Four steps. A photographer points a wooden camera at a woman in a red dress. Red light gets through the orange grains to the silver, but not through the green or violet ones. The plate is developed into a black and white picture. Held up to a window, it shows the scene in colour](./graphics/how-it-worked.svg)
+![Four steps, each with a slice through the same plate: glass, then an orange, a green and a violet grain, then silver. Coloured grains are sprinkled onto glass. A photographer points a camera at a woman in a red dress, and red light only gets through the orange grain. The plate is developed, and the silver turns clear behind the orange grain and dark behind the others. Held up to a window, only the orange grain lights up, and the picture is in colour](./graphics/how-it-worked.svg)
 
-1. **Take the photo** with an ordinary camera, and a special glass plate inside.
-2. **Filter the light.** Each grain only lets its own colour through to a thin layer of silver behind it.
-3. **Develop the plate.** The silver now holds a black and white picture. No colour is stored in it.
-4. **Hold it to the light.** Light shines through the silver and the same grains, and the colour comes back.
+1. **Make the plate.** Dyed grains of potato starch go onto glass, with a layer of silver over them.
+2. **Take the photo.** Light passes through the grains, and the silver records how much got through each one.
+3. **Develop the plate.** The silver becomes a black and white picture. The grains stay where they are.
+4. **Hold it to the light.** Light passes through the silver and the same grains, and the colour appears.
+
+It has to be the exact same grains. They record the photo, and they bring its colour back. Every plate has its own random pattern, so no other plate's grains would fit.
 
 ## the same thing, simulated
 
@@ -22,7 +24,7 @@ In 1907, the Lumière brothers started selling the first practical way to take a
 This isn't a colour filter on top of a photo. The tool copies the real thing in two steps:
 
 1. **Record.** Your photo is projected through the coloured grains onto a thin layer of silver on glass. The silver only keeps light and dark.
-2. **Reveal.** Simulated light shines back through that silver and the same grains, which colour it again.
+2. **Reveal.** Simulated light shines back through that silver and the exact same grains, which colour it again.
 
 Look at the spot on the suit. The silver is clear behind the orange grains and dark behind the others, so mostly orange light gets out.
 
