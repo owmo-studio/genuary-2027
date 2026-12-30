@@ -36,5 +36,6 @@ window.addEventListener('keydown', escape);
 const bindFrame = () => stage.contentWindow?.addEventListener('keydown', escape);
 stage.addEventListener('load', bindFrame);
 bindFrame();
+window.addEventListener('popstate', showWindow);
 window.addEventListener('hashchange', showWindow);
 showWindow();

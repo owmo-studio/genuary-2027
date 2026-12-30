@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="492" viewBox="0 0 600 246">
+    <title>Two boxes registered in four neighbouring squares</title>
+    <desc>The dashed outlines extend 2.5 units beyond each box. Both reach square 6, where the point at (29, 15) is closer to box 1.</desc>
+    <rect width="600" height="246" rx="5" fill="#fff"/>
+    <g font-family="Helvetica Neue, Helvetica, sans-serif" font-size="17" text-anchor="middle" fill="#212321">
+        <g transform="translate(20 48)">
+            <rect width="560" height="140" fill="#f2f2ef"/>
+            <rect x="280" width="140" height="140" fill="#fce7d1"/>
+            <path d="M140 0V140M280 0V140M420 0V140" fill="none" stroke="#bdbdb6" stroke-width="1.5"/>
+            <text x="70" y="-15">Square 4</text>
+            <text x="210" y="-15">Square 5</text>
+            <text x="350" y="-15" font-weight="bold">Square 6</text>
+            <text x="490" y="-15">Square 7</text>
+
+            <!-- Ten world units per square. The extra 2.5 units reach 35px each way. -->
+            <g fill="none" stroke-width="2" stroke-dasharray="6 4">
+                <rect x="175" y="7" width="210" height="126" stroke="#16787b"/>
+                <rect x="399" y="7" width="126" height="126" stroke="#b04d2d"/>
+            </g>
+            <rect x="210" y="42" width="140" height="56" fill="#16787b"/>
+            <rect x="434" y="42" width="56" height="56" fill="#f29977"/>
+            <g font-size="21" font-weight="bold">
+                <text x="280" y="77" fill="#fff">0</text>
+                <text x="462" y="77">1</text>
+            </g>
+            <circle cx="406" cy="70" r="6" fill="#102211" stroke="#fff" stroke-width="2.5"/>
+            <g font-family="Menlo, monospace" font-size="19">
+                <text x="70" y="175">[]</text>
+                <text x="210" y="175">[0]</text>
+                <text x="350" y="175" font-weight="bold">[0, 1]</text>
+                <text x="490" y="175">[1]</text>
+            </g>
+        </g>
+    </g>
+</svg>

@@ -68,7 +68,7 @@ const refresh = writeup?.data.algorithmic ? 'New artwork' : 'Refresh';
             }
         </style>
     </head>
-    <body data-source={day.source}>
+    <body data-source={day.source} data-algorithmic={writeup?.data.algorithmic || undefined}>
         <nav class="controls" aria-label="Artwork" hidden>
             <button type="button" aria-label={refresh} title={refresh}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3.4h-3.4" /></svg>
@@ -78,25 +78,29 @@ const refresh = writeup?.data.algorithmic ? 'New artwork' : 'Refresh';
             </a>
         </nav>
         <script>
+            import {linkArtwork} from '../../../lib/artwork-url';
+            import {runSketch, type Sketch} from '../../../lib/sketch';
+
+            const algorithmic = document.body.hasAttribute('data-algorithmic');
             const controls = document.querySelector<HTMLElement>('.controls')!;
             if (self === top) {
                 controls.hidden = false;
-                controls.querySelector('button')!.addEventListener('click', () => location.reload());
+                const refresh = controls.querySelector('button')!;
+                if (algorithmic) linkArtwork(controls.querySelector('a')!, refresh);
+                else refresh.addEventListener('click', () => location.reload());
                 addEventListener('keydown', ({key}) => {
                     if (key === 'Escape') controls.querySelector('a')!.click();
                 });
                 // The buttons sit over the artwork, so keep their clicks out of it.
                 for (const type of ['pointerdown', 'pointerup', 'click']) controls.addEventListener(type, event => event.stopPropagation());
             }
-        </script>
-        <script>
-            import {runSketch, type Sketch} from '../../../lib/sketch';
 
             // Each day loads only its own code and libraries.
             const sketches = import.meta.glob<Sketch>(['../../../days/*/sketch.ts', '../../../template/sketch.ts'], {import: 'default'});
 
             try {
-                await runSketch(await sketches[`../../../${document.body.dataset.source}/sketch.ts`]());
+                const seed = algorithmic ? new URLSearchParams(location.search).get('seed') : null;
+                await runSketch(await sketches[`../../../${document.body.dataset.source}/sketch.ts`](), seed ?? undefined);
             } catch (error) {
                 console.error(error);
                 const message = document.createElement('p');

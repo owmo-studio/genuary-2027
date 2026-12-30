@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="344" viewBox="0 0 600 172">
+    <title>Moving a shared corner, then cutting four separate pieces</title>
+    <defs>
+        <g id="pin" fill="#102211" stroke="#fff" stroke-width="2.5">
+            <circle r="5.5"/>
+        </g>
+        <path id="next" d="M-10 0H10M3 -7L10 0 3 7" fill="none" stroke="#102211" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </defs>
+    <rect width="600" height="172" fill="#fff" rx="5"/>
+    <g transform="translate(16 16)">
+        <path fill="#168b94" d="M0 0H70V70H0Z"/>
+        <path fill="#f29977" d="M70 0H140V70H70Z"/>
+        <path fill="#123d54" d="M0 70H70V140H0Z"/>
+        <path fill="#99d7c0" d="M70 70H140V140H70Z"/>
+        <use href="#pin" x="70" y="70"/>
+    </g>
+    <use href="#next" x="193" y="86"/>
+    <g transform="translate(230 16)">
+        <path fill="#168b94" d="M0 0H70L98 49 0 70Z"/>
+        <path fill="#f29977" d="M70 0H140V70L98 49Z"/>
+        <path fill="#123d54" d="M0 70L98 49 70 140H0Z"/>
+        <path fill="#99d7c0" d="M98 49L140 70V140H70Z"/>
+        <path d="M70 0V140M0 70H140" stroke="white" stroke-opacity=".7" stroke-dasharray="3 3" fill="none"/>
+        <circle cx="70" cy="70" r="4" stroke="#fff" stroke-width="2" fill="none"/>
+        <path d="M74 67L92 53.5" stroke="#fff" stroke-width="2"/>
+        <use href="#pin" x="98" y="49"/>
+    </g>
+    <use href="#next" x="407" y="86"/>
+    <g transform="translate(444 16)">
+        <path fill="#ede7da" d="M0 0H140V140H0Z"/>
+        <g stroke-width="3" stroke-linejoin="round">
+            <path fill="#168b94" stroke="#168b94" d="M3 5L65 3 90 46 4 65Z"/>
+            <path fill="#f29977" stroke="#f29977" d="M77 3L135 6 137 63 101 46Z"/>
+            <path fill="#123d54" stroke="#123d54" d="M4 75L91 55 65 137 3 134Z"/>
+            <path fill="#99d7c0" stroke="#99d7c0" d="M101 55L135 75 137 136 76 137Z"/>
+        </g>
+    </g>
+</svg>

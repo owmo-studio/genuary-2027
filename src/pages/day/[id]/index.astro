@@ -9,10 +9,10 @@ export const getStaticPaths = () => openDays.map(day => ({params: {id: day.id}, 
 const {day} = Astro.props;
 const writeup = await getEntry('writeups', day.source);
 if (!writeup) throw new Error(`Day ${day.day} needs a writeup.md beside its sketch.ts`);
-const {agent} = writeup.data;
+const {agent, algorithmic} = writeup.data;
 if (!isDraft && !agent) throw new Error(`Set agent in src/${day.source}/writeup.md before publishing.`);
 const {Content} = await render(writeup);
-const tag = writeup.data.tag ?? (writeup.data.algorithmic && 'algorithmic art');
+const tag = writeup.data.tag ?? (algorithmic && 'algorithmic art');
 const external = {target: '_blank', rel: 'noopener noreferrer', title: 'Opens in a new tab'};
 const toolLinks = new Map([
     ['@owmo/engine', 'https://github.com/owmo-studio/engine'],
@@ -24,14 +24,15 @@ const tools = ['@owmo/engine', agent, ...writeup.data.libraries].filter(Boolean)
     name,
     href: toolLinks.get(name) ?? (name === agent ? undefined : `https://www.npmjs.com/package/${name}`),
 }));
-const refresh = writeup.data.algorithmic ? 'New artwork' : 'Refresh';
+const refresh = algorithmic ? 'New artwork' : 'Refresh';
 const folder = `src/${day.source}`;
 ---
 
 <Page title={`${day.label} | Genuary 2027`} description={`Owen Moore's entry for Genuary 2027, day ${day.day}: ${day.prompt}.`}>
     <DayNav slot="nav" current={day} />
 
-    <iframe class="stage" src={day.sketchHref} title={`Artwork for ${day.label}`} allow="fullscreen; autoplay; microphone; camera; midi; accelerometer; gyroscope"></iframe>
+    <!-- Wait for the seed before loading an algorithmic sketch, so it only starts once. -->
+    <iframe class="stage" data-algorithmic={algorithmic || undefined} src={algorithmic ? undefined : day.sketchHref} title={`Artwork for ${day.label}`} allow="fullscreen; autoplay; microphone; camera; midi; accelerometer; gyroscope"></iframe>
 
     <section class="day-title frame">
         <div>
@@ -77,9 +78,15 @@ const folder = `src/${day.source}`;
 </Page>
 
 <script>
-    // Every load of the sketch draws a new seed. Reloading only the frame makes a new artwork, or runs the same one again.
+    import {linkArtwork} from '../../../lib/artwork-url';
+
     const stage = document.querySelector<HTMLIFrameElement>('.stage')!;
-    document.querySelector('#refresh')!.addEventListener('click', () => stage.contentWindow!.location.reload());
+    const refresh = document.querySelector<HTMLButtonElement>('#refresh')!;
+    if (stage.hasAttribute('data-algorithmic')) {
+        linkArtwork(document.querySelector<HTMLAnchorElement>('.actions a')!, refresh, stage);
+    } else {
+        refresh.addEventListener('click', () => stage.contentWindow!.location.reload());
+    }
 
     // A write-up can bring its own code, such as a calculator, in a writeup.ts beside it.
     const extras = import.meta.glob('../../../days/*/writeup.ts');

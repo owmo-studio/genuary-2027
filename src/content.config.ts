@@ -13,7 +13,7 @@ const writeups = defineCollection({
         agent: z.string().trim(),
         /** Libraries used on top of @owmo/engine. */
         libraries: z.array(z.string()).default([]),
-        /** Works that make something new on every refresh. The day's page tags them as algorithmic art, and its refresh button says so. */
+        /** Seeded works. The page shares the seed in its URL and offers a New artwork button. */
         algorithmic: z.boolean().default(false),
         /** What kind of work it is, such as a tool. Algorithmic art is tagged without it. */
         tag: z.string().optional(),

@@ -1,0 +1,59 @@
+* { background-color: transparent }
+:root { --reveal: 480ms ease-in-out 100ms both }
+body { background: radial-gradient(ellipse at 40% 30%, #343331, #181819) }
+astro-dev-toolbar { display: none !important }
+
+.flat-plan {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 100vmin;
+    height: 100vmin;
+    pointer-events: none;
+}
+
+.render-progress {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--margin, 0px) + clamp(8px, 2.5vmin, 18px));
+    pointer-events: none;
+    height: auto;
+    padding: 7px 13px;
+    border-radius: 20px;
+    background: rgb(28 27 26 / 88%);
+    box-shadow: 0 1px 6px #0003;
+    color: #faf8f3;
+    font: 500 12px/14px 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.render-progress[role="progressbar"] {
+    display: grid;
+    grid-template-columns: clamp(90px, 22vmin, 180px) 4.5ch;
+    gap: 8px;
+    align-items: center;
+    text-align: right;
+}
+
+.render-progress[role="progressbar"]::before {
+    content: '';
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(currentColor, currentColor) left / var(--progress) 100% no-repeat #fff4;
+    transition: background-size 100ms linear;
+}
+
+.flat-plan, .render-progress.finished {
+    animation: fade-out var(--reveal);
+}
+
+.render-progress[role="status"] { animation-delay: 1.2s }
+
+@keyframes fade-out {
+    to { opacity: 0 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root { --reveal: 1ms linear 100ms both }
+}

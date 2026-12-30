@@ -23,14 +23,21 @@ export default defineSketch({
         let dirty = true;
         const panel = makeControls(go, poster.method);
 
-        function go(index: number, compare = false) {
+        function go(index: number, mode?: 'compare' | 'scrub') {
             current = Math.max(0, index);
-            comparing = compare && current !== 0;
+            comparing = mode === 'compare' && current !== 0;
             series.at(current);
             panel.show(current, series.latest, comparing);
             dirty = true;
+            if (!mode) {
+                const host = frameElement ?? window;
+                host.dispatchEvent(new CustomEvent('editionchange', {detail: current}));
+            }
         }
-        go(0);
+        // Restoring a link rebuilds every intermediate edition. Bound that
+        // one allocation from untrusted input, not the interactive series.
+        const requested = Number(new URLSearchParams(location.search).get('copy'));
+        go(Number.isSafeInteger(requested) && requested > 0 && requested <= 10_000 ? requested : 0);
         canvas.style.background = 'radial-gradient(ellipse at 50% 40%, #292a2b, #111214 80%)';
         canvas.style.touchAction = 'pan-y';
         canvas.setAttribute('aria-label', 'Replica. Hold to compare with the original, swipe to change editions.');
@@ -58,7 +65,7 @@ export default defineSketch({
             if (e.button !== 0 || !e.isPrimary) return;
             canvas.setPointerCapture(e.pointerId);
             start = e.clientX;
-            if (current) go(current, true);
+            if (current) go(current, 'compare');
         }, {signal});
         canvas.addEventListener('pointerup', e => {
             if (start === undefined || !e.isPrimary) return;

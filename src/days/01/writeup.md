@@ -65,7 +65,7 @@ You don't have to do anything. Left alone, each evening lasts 36 seconds, goes d
 
 - **While you're close,** the night carries on until morning, then waits. The next evening only comes once you look away.
 - **Dragging** across the whole picture is one whole night. Keep going past morning for the next evening, or back past the candles for the one before.
-- **The round arrow** can't be undone. It ends this life and starts a different one, and so does opening the full window.
+- **The round arrow** starts a different life. Save the link first if you want to see this one again. Opening the full window starts the same life over.
 
 ## how it works
 

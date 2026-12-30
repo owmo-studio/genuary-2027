@@ -2,7 +2,7 @@ import css from './controls.css?inline';
 
 const icon = (path: string) => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${path}"/></svg>`;
 
-export function makeControls(go: (index: number) => void, method: string) {
+export function makeControls(go: (index: number, mode?: 'scrub') => void, method: string) {
     const host = document.createElement('div');
     // Override the engine's universal page reset on the host, outside the shadow root.
     host.style.cssText = 'height:auto;background:none;overflow:visible;margin-inline:auto';
@@ -32,7 +32,9 @@ export function makeControls(go: (index: number) => void, method: string) {
     let current = 0, latest = 0;
     prev.addEventListener('click', () => go(current - 1));
     next.addEventListener('click', () => go(current + 1));
-    scrub.addEventListener('input', () => go(scrub.valueAsNumber));
+    // Draw every edition while dragging, but only change the URL on release.
+    scrub.addEventListener('input', () => go(scrub.valueAsNumber, 'scrub'));
+    scrub.addEventListener('change', () => go(scrub.valueAsNumber));
     make.addEventListener('click', () => go(current < latest ? latest : latest + 1));
     skip.addEventListener('click', () => go(current + 10));
 
