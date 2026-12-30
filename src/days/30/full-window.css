@@ -1,0 +1,20 @@
+.replica-full {
+    overflow: hidden;
+    visibility: hidden;
+}
+.replica-full :is(.stage, .actions) {
+    position: fixed;
+    visibility: visible;
+    z-index: 1;
+}
+.replica-full .stage {
+    inset: 0;
+    height: 100%;
+}
+.replica-full .actions {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+}
+.replica-full astro-dev-toolbar {
+    display: none !important;
+}

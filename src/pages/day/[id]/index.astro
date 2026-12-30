@@ -2,16 +2,28 @@
 import {getEntry, render} from 'astro:content';
 import Page from '../../../layouts/Page.astro';
 import DayNav from '../../../components/DayNav.astro';
-import {openDays} from '../../../data/days';
+import {isDraft, openDays} from '../../../data/days';
 
 export const getStaticPaths = () => openDays.map(day => ({params: {id: day.id}, props: {day}}));
 
 const {day} = Astro.props;
 const writeup = await getEntry('writeups', day.source);
 if (!writeup) throw new Error(`Day ${day.day} needs a writeup.md beside its sketch.ts`);
+const {agent} = writeup.data;
+if (!isDraft && !agent) throw new Error(`Set agent in src/${day.source}/writeup.md before publishing.`);
 const {Content} = await render(writeup);
 const tag = writeup.data.tag ?? (writeup.data.algorithmic && 'algorithmic art');
-const tools = ['@owmo/engine', ...writeup.data.libraries];
+const external = {target: '_blank', rel: 'noopener noreferrer', title: 'Opens in a new tab'};
+const toolLinks = new Map([
+    ['@owmo/engine', 'https://github.com/owmo-studio/engine'],
+    ['@owmo/path-marcher', 'https://github.com/owmo-studio/path-marcher'],
+    ['Claude', 'https://claude.com/product/claude-code'],
+    ['Codex', 'https://openai.com/codex/'],
+]);
+const tools = ['@owmo/engine', agent, ...writeup.data.libraries].filter(Boolean).map(name => ({
+    name,
+    href: toolLinks.get(name) ?? (name === agent ? undefined : `https://www.npmjs.com/package/${name}`),
+}));
 const refresh = writeup.data.algorithmic ? 'New artwork' : 'Refresh';
 const folder = `src/${day.source}`;
 ---
@@ -43,19 +55,21 @@ const folder = `src/${day.source}`;
             {tag && <p class="tag">{tag}</p>}
             <dl class="facts">
                 <dt>Made with</dt>
-                <dd>{tools.map(tool => <code>{tool}</code>)}</dd>
+                <dd>
+                    {tools.map(({name, href}) => (
+                        <code>{href ? <a href={href} {...external}>{name}</a> : name}</code>
+                    ))}
+                </dd>
                 {day.isMade && (
                     <>
                         <dt>Code</dt>
                         <dd>
-                            <a href={`https://github.com/owmo-studio/genuary-2027/tree/main/${folder}`} target="_blank" rel="noopener" title="See the code on GitHub (opens in a new window)">
-                                {folder} ↗
-                            </a>
+                            <a href={`https://github.com/owmo-studio/genuary-2027/tree/main/${folder}`} {...external}>{folder}</a>
                         </dd>
                     </>
                 )}
                 <dt>Prompt by</dt>
-                <dd>{day.credits.map(({name, href}, i) => <>{i > 0 && ' and '}<a href={href}>{name}</a></>)}</dd>
+                <dd>{day.credits.map(({name, href}, i) => <>{i > 0 && ' and '}<a href={href} {...external}>{name}</a></>)}</dd>
             </dl>
         </aside>
         <div class="prose"><Content /></div>

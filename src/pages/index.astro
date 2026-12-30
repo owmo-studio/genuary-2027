@@ -2,14 +2,16 @@
 import Page from '../layouts/Page.astro';
 import DayNav from '../components/DayNav.astro';
 import {days} from '../data/days';
+
+const finished = days.filter(day => day.isMade).length;
 ---
 
-<Page title="Genuary 2027 | Owen Moore" description="Owen Moore's entries for Genuary 2027: a month of algorithmic art, directed by hand and developed with Claude.">
+<Page title="Genuary 2027 | Owen Moore" description="For Genuary 2027, Owen Moore takes on 31 prompts with different AI coding agents, one per artwork.">
     <DayNav slot="nav" />
 
     <section class="intro frame">
         <h1>
-            <span class="label">Works by Owen Moore</span>
+            <span class="label">Works by Owen Moore / AI</span>
             <strong>genuary 2027</strong>
             <span class="subtitle">31 prompts, one creative challenge</span>
         </h1>
@@ -18,7 +20,7 @@ import {days} from '../data/days';
                 <a href="https://genuary.art/">Genuary</a> is a month of making art with code, with a new prompt for every day of January. This is where my entries live.
             </p>
             <p>
-                This year I’m working with Claude, Anthropic’s AI. I interpret each prompt and direct the piece. Claude writes the code. I want to get better at directing it, see how far we can push things, and have some fun along the way.
+                This year I’m working with different AI coding agents, one per artwork. I interpret each prompt and direct the piece. The agent writes the code. I want to get better at giving direction, see how far we can push things, and have some fun along the way.
             </p>
         </div>
     </section>
@@ -33,18 +35,22 @@ import {days} from '../data/days';
             <dt>one engine</dt>
             <dd>Every piece is built on <a href="https://github.com/owmo-studio/engine">@owmo/engine</a>, the rendering engine I develop for my own art. Any other creative library is welcome on top.</dd>
             <dt>learn from the code</dt>
-            <dd>Once a sketch is done, Claude writes up how it works, with code samples. You’ll find it under each artwork.</dd>
+            <dd>Once a sketch is done, the agent explains how it works, with code samples. You’ll find the write-up and the agent’s name under each artwork.</dd>
         </dl>
     </section>
 
-    <section class="split frame">
-        <h2>the days</h2>
+    <section id="days" class="split frame">
+        <div>
+            <h2>the days</h2>
+            <p class="progress">{finished} finished · {days.length - finished} to go</p>
+        </div>
         <ol class="days">
             {days.map(day => {
                 const Row = day.isOpen ? 'a' : 'span';
                 return (
                     <li>
-                        <Row class="row" href={day.isOpen ? day.href : undefined}>
+                        <Row class:list={['row', {finished: day.isMade}]} href={day.isOpen ? day.href : undefined}>
+                            <span class="status" role="img" aria-label={day.isMade ? 'Finished' : 'To do'}></span>
                             <span class="label">Day {day.day}</span>
                             <span class="prompt">{day.prompt}</span>
                         </Row>
@@ -52,6 +58,5 @@ import {days} from '../data/days';
                 );
             })}
         </ol>
-        <p class="caption">Prompts from <a href="https://genuary.art/themes">genuary.art</a>.</p>
     </section>
 </Page>

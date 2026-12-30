@@ -3,7 +3,7 @@ import prompts from './prompts.json';
 const made = Object.keys(import.meta.glob('../days/*/sketch.ts')).map(path => Number(path.split('/').at(-2)));
 
 /** Drafts open every day with the empty template. The published site only links to days that exist. */
-const isDraft = import.meta.env.DEV || process.env.DRAFT === '1';
+export const isDraft = import.meta.env.DEV || process.env.DRAFT === '1';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const url = (path = '') => `${base}/${path}`;

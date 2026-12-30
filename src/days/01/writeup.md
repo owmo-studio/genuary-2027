@@ -1,4 +1,5 @@
 ---
+agent: Claude
 libraries: []
 algorithmic: true
 ---

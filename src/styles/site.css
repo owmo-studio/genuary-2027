@@ -80,11 +80,6 @@ h2 {
     letter-spacing: 0;
     color: var(--graphite);
 }
-.caption {
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--graphite);
-}
 code {
     font: 0.875em/1.5 var(--mono);
 }
@@ -223,6 +218,13 @@ code {
     margin-bottom: 0;
 }
 
+.progress {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    color: var(--graphite);
+}
 .days {
     margin-top: -8px;
     padding: 0;
@@ -230,22 +232,36 @@ code {
 }
 .row {
     display: grid;
-    grid-template-columns: 84px 1fr;
+    grid-template-columns: 30px 76px 1fr;
     align-items: baseline;
     padding-block: 11px;
     text-decoration: none;
     color: var(--graphite);
+}
+.status {
+    align-self: start;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    border: 1.5px solid var(--outline);
+    border-radius: 50%;
+}
+.finished .status {
+    background: var(--orange);
+    border-color: var(--orange);
 }
 .row .prompt {
     font-size: 18px;
     line-height: 1.25;
     letter-spacing: -0.02em;
 }
-a.row {
+.row.finished,
+.row.finished .label,
+a.row:hover {
     color: var(--ink);
 }
-a.row .prompt {
-    font-weight: 500;
+.row.finished .prompt {
+    font-weight: 700;
 }
 a.row:hover .prompt {
     text-decoration: underline;
@@ -412,10 +428,6 @@ a.row:hover .prompt {
     .split {
         grid-template-columns: 200px minmax(0, 1fr);
         gap: 0 clamp(24px, 4vw, 56px);
-    }
-    .split > .caption {
-        grid-column: 2;
-        margin-top: 20px;
     }
     .intro-text {
         margin-left: calc(200px + clamp(24px, 4vw, 56px));

@@ -1,0 +1,155 @@
+.replica {
+    --space: clamp(10px, 2vw, 18px);
+    font: 14px/1.4 var(--sans);
+    font-variant-numeric: tabular-nums;
+    margin-block: 1.6em;
+}
+.replica:not(.proofs) {
+    padding: var(--space);
+    background: var(--white);
+    border-radius: 5px;
+}
+.replica .pair, .replica .prints {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space);
+    text-align: center;
+}
+.replica .prints {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 9px;
+}
+.replica :is(canvas, svg) {
+    display: block;
+    width: 100%;
+}
+.replica canvas {
+    aspect-ratio: 1;
+    margin-bottom: 5px;
+    background: var(--mist);
+}
+.replica .tools, .replica .stages {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: var(--space);
+}
+.replica .stages {
+    padding: 4px;
+    border-radius: 5px;
+    background: var(--mist);
+    gap: 4px;
+}
+.replica .stages label {
+    flex: 1;
+    padding: 4px 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    min-height: 40px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.replica .stages label:has(:checked) {
+    background: var(--white);
+    font-weight: 500;
+}
+.replica .stages label:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+}
+.replica .stages input {
+    position: absolute;
+    clip-path: inset(50%);
+}
+.replica .secondary, .replica select {
+    color: var(--ink);
+    background: var(--canvas);
+}
+.replica .secondary:hover:not(:disabled), .replica select:hover {
+    background: var(--mist);
+}
+.replica button:disabled { opacity: .5; cursor: default; }
+.replica select {
+    height: 44px;
+    padding-inline: 10px;
+    font: 16px/1.2 var(--sans);
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.replica input[type=range] {
+    min-width: 0;
+    flex: 1;
+    height: 40px;
+    accent-color: var(--spruce);
+    cursor: pointer;
+}
+.replica .branches {
+    height: 22px;
+    stroke: var(--outline);
+    fill: none;
+    margin-block: 4px;
+}
+.replica .traits {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    color: var(--graphite);
+}
+.replica .traits b { display: block; color: var(--ink); }
+.replica .single div { position: relative; }
+.replica .single div + div::before {
+    content: '→';
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translateX(-50%);
+}
+.replica .mark {
+    margin-top: 10px;
+    background: #12261f;
+}
+.replica.forks .tools, .replica .legend { justify-content: center; }
+.replica .legend, .replica .ticks {
+    display: flex;
+    gap: var(--space);
+}
+.replica .legend span::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--spruce);
+}
+.replica .legend span + span::before { background: var(--orange); }
+.replica.walk svg { height: clamp(140px, 26vw, 200px); margin-block: 12px 6px; }
+.replica.walk polyline {
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+.replica .ticks { justify-content: space-between; color: var(--graphite); }
+.replica.machine label { min-width: 9ch; }
+.replica .tones { margin-top: var(--space); }
+.replica .tones div {
+    display: grid;
+    grid-template-columns: 6ch minmax(0, 1fr) 3ch;
+    gap: 10px;
+    align-items: center;
+}
+.replica .tones span { text-align: right; }
+.replica .tones canvas {
+    height: 12px;
+    margin: 0;
+    image-rendering: pixelated;
+}
+.replica figcaption { color: var(--graphite); margin-top: 12px; }
+@media (max-width: 520px) {
+    .replica .prints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .replica .traits, .replica .stages { font-size: 12px; }
+    .replica .button { padding-inline: 12px; }
+    .replica.machine .tools { flex-wrap: wrap; gap: 4px 10px; }
+    .replica select { width: 100%; }
+}

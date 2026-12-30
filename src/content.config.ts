@@ -9,6 +9,8 @@ const writeups = defineCollection({
         generateId: ({entry}) => entry.replace(/\/writeup\.md$/, ''),
     }),
     schema: z.object({
+        /** One coding agent per artwork. Empty in the draft template. */
+        agent: z.string().trim(),
         /** Libraries used on top of @owmo/engine. */
         libraries: z.array(z.string()).default([]),
         /** Works that make something new on every refresh. The day's page tags them as algorithmic art, and its refresh button says so. */

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 140" width="960" height="280">
+    <defs>
+        <linearGradient id="paper" x2=".65" y2="1">
+            <stop stop-color="#fff3d2"/>
+            <stop offset="1" stop-color="#d9b579"/>
+        </linearGradient>
+        <linearGradient id="disc" x2=".6" y2="1">
+            <stop stop-color="#f59369"/>
+            <stop offset="1" stop-color="#b24135"/>
+        </linearGradient>
+        <pattern id="bottom" width="63" height="63" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
+            <rect width="64" height="64" fill="#14312d"/>
+            <circle cx="31" cy="31" r="23" fill="url(#disc)"/>
+            <path d="M8 34h46M9 39h44M11 44h40M15 49h32" stroke="#14312d" stroke-width="2"/>
+        </pattern>
+        <rect id="sheet" width="152" height="140" fill="url(#bottom)"/>
+    </defs>
+    <use href="#sheet"/>
+    <path fill="url(#paper)" d="M36 118V62a40 40 0 0 1 80 0v56Z"/>
+    <g transform="translate(164)">
+        <use href="#sheet"/>
+        <path fill="url(#paper)" fill-rule="evenodd" d="M36 118V62a40 40 0 0 1 80 0v56Z M47 107V62a29 29 0 0 1 58 0v45Z"/>
+    </g>
+    <g transform="translate(328)">
+        <use href="#sheet"/>
+        <path fill="url(#paper)" fill-rule="evenodd" d="M0 0h152v140H0Z M36 118V62a40 40 0 0 1 80 0v56Z"/>
+    </g>
+</svg>
