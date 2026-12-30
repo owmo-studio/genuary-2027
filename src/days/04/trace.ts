@@ -13,26 +13,26 @@ export interface TraceOptions {
     varnish?: number;
     tileSize?: number;
     onProgress?: (share: number) => void;
-    /** Called after each pass over the whole picture, with the samples that every pixel has by then. */
+    /** Called as the whole picture gets more samples, with roughly how many each pixel has by then. */
     onSweep?: (samples: number) => void;
 }
 
 /** The plate as a real object: grains of dyed glass set in carbon, with the silver behind them and a lamp behind that. */
-export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: ImageBitmap, look: Look, options: TraceOptions): Renderer {
+export function tracePlate(canvas: HTMLCanvasElement | OffscreenCanvas, grains: Grains, photo: ImageBitmap, look: Look, options: TraceOptions): Renderer {
     const {samples, milky = 2, bend = 1.03, varnish = 0.12, tileSize = 256, onProgress, onSweep} = options;
     const [x, y] = middleOf(look);
     let swept = 0;
-    return createRenderer(gl, {
-        samples,
+    return createRenderer(canvas, {
+        maxSamples: samples,
+        // Every pixel gets all samples, so that plates compare evenly.
+        noiseThreshold: 0,
         tileSize,
         glslLibrary: showGLSL(look),
-        presentation: {displayTransform: 'vec3 displayTransform(vec4 hdr) { return showLinear(hdr.rgb); }'},
-        bounceLimits: {maxSurfaceHits: 16},
-        onProgress: ({sample, samplesPerTile, tileIndex, tileCount, sweepStart, sweepEnd}) => {
-            // Sweeps can take different numbers of samples, so count samples instead.
-            const done = sweepStart - 1 + ((sweepEnd - sweepStart + 1) * tileIndex + (sample - sweepStart + 1)) / tileCount;
-            onProgress?.(Math.min(1, done / samplesPerTile));
-            if (sweepStart - 1 > swept) onSweep?.(swept = sweepStart - 1);
+        displayTransform: 'vec3 displayTransform(vec4 hdr) { return showLinear(hdr.rgb); }',
+        maxBounces: 16,
+        onProgress: ({done, sweeps}) => {
+            onProgress?.(done);
+            if (sweeps > swept) onSweep?.(swept = sweeps);
         },
         scene: {
             camera: {position: [x, y, 2], lookAt: [x, y, 0], focalLength: 35, sensorHeight: 24, fStop: 0, orthoScale: look.tall},
@@ -50,12 +50,13 @@ export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: Im
                     return opUnion(opUnion(silver, carbon), SDF(d * 0.85, vec3(2.0, g.kind, g.number)));
                 }`,
             // The renderer puts this before `map`, so the plate's functions go first here.
-            surfaceMaterial: constants(look) + PLATE_GLSL + /* glsl */ `
+            getMaterial: constants(look) + PLATE_GLSL + /* glsl */ `
                 Material getMaterial(Hit hit) {
-                    Material mat = newMaterial(hit.matID);
+                    Material mat = newMaterial();
                     Grain g = grainAt(hit.point.xy);
                     mat.albedo = vec3(0.012);
                     mat.roughness = 1.0;
+                    mat.ior = 1.0; // no reflections
                     if (hit.matID.x < 0.5) {
                         // The lamp is even and soft, so the silver is as good as a glowing picture.
                         mat.albedo = vec3(0.0);
@@ -65,10 +66,10 @@ export function tracePlate(gl: WebGL2RenderingContext, grains: Grains, photo: Im
                         mat.transmission = 1.0;
                         mat.ior = ${bend.toFixed(4)};
                         mat.roughness = 0.0;
-                        mat.absorptionCoefficient = DEEPEST;
+                        mat.absorption = DEEPEST;
                         // The carbon on and in a grain soaks up every colour alike.
                         float carbon = -log(max(wornAt(hit.point.xy, g), 0.005)) / max(thicknessAt(g), 0.05);
-                        mat.albedo = max(1.0 - (g.absorbs * dyeAt(hit.point.xy, g) + carbon) / DEEPEST, vec3(0.0));
+                        mat.transmissionColor = exp(-min((g.absorbs * dyeAt(hit.point.xy, g) + carbon) / DEEPEST, vec3(1.0)));
                         mat.cloudiness = ${milky.toFixed(4)};
                     }
                     return mat;
