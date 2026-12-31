@@ -89,7 +89,7 @@ export default defineSketch({
                 dirty = false;
                 const edition = series.at(comparing ? 0 : current);
                 const gap = Math.min(26, height / dpr * .04) * dpr;
-                const full = self === window.top || frameElement?.matches('.replica-full .stage');
+                const full = self === window.top || frameElement?.matches('.artwork-full .stage');
                 const top = full && innerWidth < 700 && innerHeight > 400 ? 64 * dpr : gap;
                 const free = height - panel.height() * dpr - top - gap;
                 const side = Math.floor(Math.min(width - 2 * gap, free));

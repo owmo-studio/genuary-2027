@@ -32,6 +32,7 @@ The artwork runs on its own page, framed by the day's page, so its styles and co
 
 ## Changelog
 
+- **Day 8 — Sol LeWitt would NEVER:** The RM–04 replaces the draft’s power switch with a belt drive and speed dial. Press the dial centre to stop or restart. The pen can stay at a new height and the bridge has movable spring stops. Reload to restore the original calibration. With no intervention the same four passes are drawn.
 - **Algorithmic art:** Reloading or opening the full window now replays the seed in the URL. Use the round arrow for a new work and a new URL. Existing engine `?config=` links still work. Tool pages are unchanged.
 - **Day 27 — Off the grid:** The flat plan appears immediately and fades into the finished mosaic. Seeds from the draft keep their grid sections and palette, with a coarser weave, sharper edges, darker pieces and more relief. Some seeds now fit larger tiles along the outside. The matte glaze replaces the glossy coat and renders at four samples per pixel instead of 32. Resizing renders the same mosaic at the new canvas resolution. Use the full-window button instead of clicking to zoom. No seed conversion is needed.
 - **Day 30:** The same seed now gives a square print with more varied shapes and depth-ordered colours. The square keeps the centre of the former portrait frame without stretching the shapes. Each series inherits a reproduction process, and repeated copying gradually slows the composition’s movement. A shared link rebuilds the series up to the selected copy.

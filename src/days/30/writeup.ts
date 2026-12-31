@@ -2,7 +2,7 @@ import {Random} from '@owmo/engine';
 import {makeLineage, type Edition} from './lineage';
 import {makePoster} from './poster';
 import {processes, type Process} from './reproduction';
-import './full-window';
+import '../../lib/full-window';
 import './writeup.css';
 
 const seed = 'print-3';

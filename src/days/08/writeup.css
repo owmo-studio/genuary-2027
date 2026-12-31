@@ -1,0 +1,86 @@
+.rm-diagram {
+    --pad: clamp(10px, 2vw, 18px);
+    margin-block: 1.6em;
+    padding: var(--pad);
+    border-radius: 5px;
+    background: var(--white);
+    font: 14px/1.4 var(--sans);
+    container-type: inline-size;
+}
+.rm-diagram canvas {
+    display: block;
+    width: 100%;
+}
+.rm-view {
+    position: relative;
+}
+.rm-view canvas {
+    aspect-ratio: 640 / 556;
+}
+.rm-view ol {
+    list-style: none;
+    padding: 0;
+    opacity: 0;
+}
+.rm-view li {
+    position: absolute;
+    left: 69%;
+    transform: translateY(-50%);
+    font-size: clamp(12px, 2.55cqw, 16px);
+    line-height: 1.25;
+}
+.rm-view b {
+    display: block;
+    letter-spacing: -.015em;
+}
+.rm-view span {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(12px, 2.2cqw, 14px);
+    color: var(--graphite);
+}
+.rm-stack figcaption {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: var(--pad);
+    border-top: 1px solid var(--mist);
+    padding-top: 8px;
+}
+.rm-stack input {
+    min-width: 0;
+    flex: 1;
+    height: 44px;
+    cursor: pointer;
+    accent-color: var(--spruce);
+}
+.rm-stack button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+}
+.rm-stack button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.rm-print {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    text-align: center;
+}
+.rm-print canvas {
+    aspect-ratio: 1;
+    margin-bottom: 5px;
+}
+@container (width < 420px) {
+    .rm-view span { display: none }
+    .rm-print div { font-size: 12px }
+}
+@media (max-width: 520px) {
+    .rm-print { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
